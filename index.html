@@ -3695,12 +3695,22 @@
       let rawY = g.y + g.h * 0.65;
 
       if (dir === "left") {
-        rawX = g.x + g.w * 0.14;
+        rawX = g.x + g.w * 0.15;
         if (heightZone === "high") rawY = g.y + g.h * 0.30;
         else if (heightZone === "low") rawY = g.y + g.h * 0.94;
         else rawY = g.y + g.h * 0.64;
+      } else if (dir === "left-mid") {
+        rawX = g.x + g.w * 0.32;
+        if (heightZone === "high") rawY = g.y + g.h * 0.32;
+        else if (heightZone === "low") rawY = g.y + g.h * 0.92;
+        else rawY = g.y + g.h * 0.64;
+      } else if (dir === "right-mid") {
+        rawX = g.x + g.w * 0.68;
+        if (heightZone === "high") rawY = g.y + g.h * 0.32;
+        else if (heightZone === "low") rawY = g.y + g.h * 0.92;
+        else rawY = g.y + g.h * 0.64;
       } else if (dir === "right") {
-        rawX = g.x + g.w * 0.86;
+        rawX = g.x + g.w * 0.85;
         if (heightZone === "high") rawY = g.y + g.h * 0.30;
         else if (heightZone === "low") rawY = g.y + g.h * 0.94;
         else rawY = g.y + g.h * 0.64;
@@ -3759,15 +3769,17 @@
       const relY = (endY - g.y) / g.h;
 
       if (Math.random() < readChance) {
-        if (endX < g.x + g.w * 0.38) gkDir = "left";
-        else if (endX > g.x + g.w * 0.62) gkDir = "right";
+        if (endX < g.x + g.w * 0.23) gkDir = "left";
+        else if (endX < g.x + g.w * 0.42) gkDir = "left-mid";
+        else if (endX > g.x + g.w * 0.77) gkDir = "right";
+        else if (endX > g.x + g.w * 0.58) gkDir = "right-mid";
         else gkDir = "center";
 
         if (relY < 0.38) heightZone = "high";
         else if (relY > 0.68) heightZone = "low";
         else heightZone = "mid";
       } else {
-        const dirs = ["left", "center", "right"];
+        const dirs = ["left", "left-mid", "center", "right-mid", "right"];
         const zones = ["high", "mid", "low"];
         gkDir = dirs[Math.floor(Math.random() * dirs.length)];
         heightZone = zones[Math.floor(Math.random() * zones.length)];
@@ -3861,7 +3873,7 @@
       const gk = matchState.gk;
       const isLowBall = by > g.y + g.h * 0.72;
 
-      if ((gk.dir === "left" || gk.dir === "right") && gk.heightZone === "high" && isLowBall) {
+      if ((gk.dir === "left" || gk.dir === "left-mid" || gk.dir === "right" || gk.dir === "right-mid") && gk.heightZone === "high" && isLowBall) {
         if (!gk.diveStartedBeforeShot || !gk.fallingToGround || gk.fallT < 0.65) {
           return false;
         }
@@ -3870,8 +3882,8 @@
       const hitCircles = [];
       const pad = br * 1.15;
 
-      if (gk.dir === "left" || gk.dir === "right") {
-        const sign = gk.dir === "left" ? -1 : 1;
+      if (gk.dir === "left" || gk.dir === "left-mid" || gk.dir === "right" || gk.dir === "right-mid") {
+        const sign = (gk.dir === "left" || gk.dir === "left-mid") ? -1 : 1;
         const zoneShiftY = gk.heightZone === "high" ? -8 : (gk.heightZone === "low" ? 4 : 0);
         const bodyCy = gk.y - 16 + zoneShiftY;
         hitCircles.push({ x: gk.x - sign * 24, y: bodyCy + 4, r: 16 + pad });
@@ -4117,7 +4129,7 @@
         const g = matchState.goal;
         if (matchState.gk.diveT < 1) {
           const wideScreenBoost = (typeof gameCanvas !== "undefined" && gameCanvas.getBoundingClientRect().width >= 768) ? 1.25 : 1.0;
-          matchState.gk.diveT = Math.min(1, matchState.gk.diveT + dt * 4.6 * wideScreenBoost);
+          matchState.gk.diveT = Math.min(1, matchState.gk.diveT + dt * 3.4 * wideScreenBoost);
           const ease = 1 - Math.pow(1 - matchState.gk.diveT, 3);
           const rawX = matchState.gk.startX + (matchState.gk.targetX - matchState.gk.startX) * ease;
           const rawY = matchState.gk.startY + (matchState.gk.targetY - matchState.gk.startY) * ease;
@@ -4125,7 +4137,7 @@
           matchState.gk.x = clamped.x;
           matchState.gk.y = clamped.y;
 
-          if (matchState.gk.diveT >= 1 && (matchState.gk.dir === "left" || matchState.gk.dir === "right")) {
+          if (matchState.gk.diveT >= 1 && (matchState.gk.dir === "left" || matchState.gk.dir === "left-mid" || matchState.gk.dir === "right" || matchState.gk.dir === "right-mid")) {
             matchState.gk.fallingToGround = true;
             matchState.gk.fallT = 0;
             matchState.gk.fallStartY = matchState.gk.y;
@@ -4844,7 +4856,7 @@
       gameCtx.ellipse(
         gk.x,
         shadowY,
-        (gk.dir === "left" || gk.dir === "right" ? 36 : 20) * shadowScale,
+        (gk.dir === "left" || gk.dir === "left-mid" || gk.dir === "right" || gk.dir === "right-mid" ? 36 : 20) * shadowScale,
         6 * shadowScale,
         0,
         0,
@@ -4857,8 +4869,8 @@
       gameCtx.lineJoin = "round";
       gameCtx.lineCap = "round";
 
-      if (gk.dir === "left" || gk.dir === "right") {
-        const sign = gk.dir === "left" ? -1 : 1;
+      if (gk.dir === "left" || gk.dir === "left-mid" || gk.dir === "right" || gk.dir === "right-mid") {
+        const sign = (gk.dir === "left" || gk.dir === "left-mid") ? -1 : 1;
         const bodyCy = gk.y - 16;
 
         gameCtx.save();
