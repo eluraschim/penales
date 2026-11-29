@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Super Penales" />
-  <title>Super Penales del Barrio — Camino a la Gloria (v5.0.1)</title>
+  <title>Super Penales del Barrio — Camino a la Gloria (v5.0)</title>
   <script>
     // Generación dinámica de apple-touch-icon (iOS) y manifest.json (Android/Chrome PWA)
     (function setupDynamicPWA() {
@@ -205,10 +205,8 @@
     .cleat-btn * {
       pointer-events: none !important;
     }
-    @media (hover: hover) {
-      .cleat-btn:hover {
-        transform: translateY(-4px) rotate(-1deg) scale(1.02);
-      }
+    .cleat-btn:hover {
+      transform: translateY(-4px) rotate(-1deg) scale(1.02);
     }
     .cleat-btn:active {
       transform: translateY(2px) scale(0.97);
@@ -271,7 +269,7 @@
     <!-- =========================================================
          PANTALLA 1: PORTADA DE NOVELA GRÁFICA (CON SCROLL EN MÓVIL)
          ========================================================= -->
-    <section id="screen-home" class="screen active relative flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain comic-scroll">
+    <section id="screen-home" class="screen active relative flex-col overflow-y-auto overflow-x-hidden comic-scroll">
       <canvas id="home-bg-canvas" class="fixed sm:absolute inset-0 w-full h-full block pointer-events-none z-0"></canvas>
 
       <div class="relative z-20 flex-1 flex flex-col justify-between min-h-full">
@@ -447,7 +445,7 @@
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll p-3 sm:p-5 max-w-3xl w-full mx-auto space-y-4">
+      <div class="flex-1 overflow-y-auto comic-scroll p-3 sm:p-5 max-w-3xl w-full mx-auto space-y-4">
         <div id="ranking-account-banner" class="bg-white rounded-2xl p-3.5 comic-panel-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
 
         <div class="bg-slate-900 text-white rounded-2xl p-4 comic-panel">
@@ -491,7 +489,7 @@
         <div id="team-preview-card" class="bg-white rounded-2xl p-3 comic-panel flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"></div>
       </div>
 
-      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll px-3 sm:px-5 pb-2">
+      <div class="flex-1 overflow-y-auto comic-scroll px-3 sm:px-5 pb-2">
         <div class="flex items-center justify-between mb-2">
           <span id="team-unlock-counter" class="font-sport font-black text-xs text-slate-800 uppercase">
             1 / 26 Clubes disponibles
@@ -527,7 +525,7 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll p-3 sm:p-5 flex flex-col gap-3 max-w-3xl w-full mx-auto">
+      <div class="flex-1 overflow-y-auto comic-scroll p-3 sm:p-5 flex flex-col gap-3 max-w-3xl w-full mx-auto">
         <div id="cup-selected-team-banner" class="bg-white rounded-2xl p-3 comic-panel-sm flex items-center justify-between gap-3"></div>
 
         <div class="bg-slate-900 text-white rounded-2xl p-3.5 sm:p-4 comic-panel flex flex-col gap-2.5">
@@ -546,7 +544,7 @@
     <!-- =========================================================
          PANTALLA 3: MAPA ARCADE ESTILO STREET FIGHTER (COLECTIVO Y ESTELA)
          ========================================================= -->
-    <section id="screen-map" class="screen flex-col bg-slate-950 text-white overflow-y-auto overscroll-y-contain lg:overflow-hidden comic-scroll">
+    <section id="screen-map" class="screen flex-col bg-slate-950 text-white overflow-y-auto lg:overflow-hidden comic-scroll">
       <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b-4 border-slate-950 flex items-center justify-between shrink-0 sticky top-0 z-20">
         <button id="btn-map-back" type="button" onclick="window.goToScreen('cupSelect')" class="bg-slate-700 hover:bg-slate-600 text-white font-sport font-bold text-xs sm:text-sm px-3 py-1.5 rounded-lg border-2 border-slate-950 cursor-pointer">
           ◀ Copas
@@ -881,7 +879,6 @@
         let touchStartX = 0;
         let touchStartY = 0;
         let touchMoved = false;
-        let lastTouchCancelAt = 0;
 
         el.addEventListener("touchstart", (e) => {
           if (e.touches && e.touches.length > 0) {
@@ -895,22 +892,15 @@
           if (e.touches && e.touches.length > 0) {
             const dx = Math.abs(e.touches[0].clientX - touchStartX);
             const dy = Math.abs(e.touches[0].clientY - touchStartY);
-            if (dx > 8 || dy > 8) {
+            if (dx > 10 || dy > 10) {
               touchMoved = true;
-              lastTouchCancelAt = Date.now();
             }
           }
-        }, { passive: true });
-
-        el.addEventListener("touchcancel", () => {
-          touchMoved = true;
-          lastTouchCancelAt = Date.now();
         }, { passive: true });
 
         el.addEventListener("touchend", (e) => {
           if (touchMoved) {
             touchMoved = false;
-            lastTouchCancelAt = Date.now();
             return;
           }
           if (e) {
@@ -929,7 +919,6 @@
             e.stopPropagation();
           }
           const now = Date.now();
-          if (now - lastTouchCancelAt < 550) return;
           if (now - lastTriggered < 420) return;
           lastTriggered = now;
           fn();
@@ -2910,6 +2899,7 @@
       matchSavesCount: 0,
       hype: 0,
       hypeArmed: false,
+      pendingHypeTutorial: false,
       hypeHold: { holding: false, elapsed: 0, required: 1.0 },
 
       horizonY: 0,
@@ -3044,6 +3034,7 @@
       matchState.matchSavesCount = 0;
       matchState.hype = 0;
       matchState.hypeArmed = false;
+      matchState.pendingHypeTutorial = false;
       matchState.particles = [];
       matchState.netRipple = { active: false, x: 0, y: 0, t: 0 };
       resetHypeHold();
@@ -3240,38 +3231,47 @@
       }, 340);
     }
 
+    function openPendingHypeTutorialIfNeeded() {
+      if (!matchState.pendingHypeTutorial || !matchState.active) return false;
+      matchState.pendingHypeTutorial = false;
+      saveState.hypeTutorialSeen = true;
+      persistSave();
+      matchState.pausedForTutorial = true;
+      playSound("hype_armed");
+
+      window.showModal({
+        title: "⚡ ¡TENÉS EL HYPE DISPONIBLE!",
+        badge: "PODER ESPECIAL",
+        blur: true,
+        bodyHTML: `
+          <p>Tu barra de <strong>HYPE llegó al 100%</strong> y ya está disponible en la esquina inferior derecha cuando te toque patear.</p>
+          <div class="bg-yellow-200 border-2 border-slate-950 rounded-xl p-2.5 text-xs font-bold text-slate-950">
+            🔥 <strong>¿Cómo se usa?</strong> Antes de patear, mantené presionado el botón <strong>HYPE</strong> durante <strong>1 segundo</strong> para cargar un bombazo imparable.
+          </div>
+          <p class="text-xs text-slate-600">¡Probá cargarlo en tu próximo penal y rompela toda!</p>
+        `,
+        buttons: [
+          {
+            label: "¡ENTENDIDO! ⚽",
+            onClick: () => {
+              matchState.pausedForTutorial = false;
+              matchState.lastTime = performance.now();
+              matchState.turnIndex += 1;
+              setupNextKick();
+            }
+          }
+        ]
+      });
+      return true;
+    }
+
     function addHype(amount) {
       const prevHype = matchState.hype;
       matchState.hype = Math.min(100, Math.max(0, matchState.hype + amount));
       updateMatchHUD();
 
       if (prevHype < 100 && matchState.hype >= 100 && !Boolean(saveState.hypeTutorialSeen)) {
-        saveState.hypeTutorialSeen = true;
-        persistSave();
-        matchState.pausedForTutorial = true;
-        playSound("hype_armed");
-
-        window.showModal({
-          title: "⚡ ¡TENÉS EL HYPE DISPONIBLE!",
-          badge: "PODER ESPECIAL",
-          blur: true,
-          bodyHTML: `
-            <p>Tu barra de <strong>HYPE llegó al 100%</strong> y ya está disponible en la esquina inferior derecha cuando te toque patear.</p>
-            <div class="bg-yellow-200 border-2 border-slate-950 rounded-xl p-2.5 text-xs font-bold text-slate-950">
-              🔥 <strong>¿Cómo se usa?</strong> Antes de patear, mantené presionado el botón <strong>HYPE</strong> durante <strong>1 segundo</strong> para cargar un bombazo imparable.
-            </div>
-            <p class="text-xs text-slate-600">¡Probá cargarlo en tu próximo penal y rompela toda!</p>
-          `,
-          buttons: [
-            {
-              label: "¡ENTENDIDO! ⚽",
-              onClick: () => {
-                matchState.pausedForTutorial = false;
-                matchState.lastTime = performance.now();
-              }
-            }
-          ]
-        });
+        matchState.pendingHypeTutorial = true;
       }
     }
 
@@ -3806,6 +3806,7 @@
         playSound("post");
         spawnParticles(sx, sy, "#ffffff", 16);
         showCallout("¡PALOOO! ¡CLANK!", "text-amber-300");
+        if (isPlayerShooting) addHype(6);
       } else if (!insideFrame) {
         matchState.shot.outcome = "MISS";
         playSound("save");
@@ -3825,9 +3826,10 @@
           if (!isPlayerShooting) {
             matchState.matchSavesCount += 1;
             matchState.matchPoints = matchState.matchGoalsCount + matchState.matchSavesCount;
-            addHype(35);
+            addHype(22);
             showCallout("¡ATAJADÓN!", "text-sky-300");
           } else {
+            addHype(8);
             showCallout("¡ATAJÓ EL ARQUERO!", "text-sky-300");
           }
         } else {
@@ -3844,7 +3846,7 @@
           if (isPlayerShooting) {
             matchState.matchGoalsCount += 1;
             matchState.matchPoints = matchState.matchGoalsCount + matchState.matchSavesCount;
-            addHype(matchState.shot.isHype ? 0 : 28);
+            addHype(matchState.shot.isHype ? 0 : 18);
             showCallout("¡GOOOLAZO!", "text-yellow-400");
           } else {
             showCallout("¡GOL RIVAL!", "text-red-500");
@@ -3865,6 +3867,7 @@
       setTimeout(() => {
         if (!matchState.active) return;
         if (checkMatchWinner()) return;
+        if (openPendingHypeTutorialIfNeeded()) return;
         matchState.turnIndex += 1;
         setupNextKick();
       }, 1250);
@@ -4464,6 +4467,42 @@
       gameCtx.restore();
     }
 
+    function hexToRgb(hex) {
+      if (!hex || typeof hex !== "string") return null;
+      const clean = hex.replace("#", "").trim();
+      const full = clean.length === 3
+        ? clean.split("").map(c => c + c).join("")
+        : clean;
+      if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+      return {
+        r: parseInt(full.slice(0, 2), 16),
+        g: parseInt(full.slice(2, 4), 16),
+        b: parseInt(full.slice(4, 6), 16)
+      };
+    }
+
+    function hasSimilarPrimaryColor(clubA, clubB) {
+      if (!clubA || !clubB) return false;
+      if (clubA.id === clubB.id) return true;
+      const a = hexToRgb(clubA.primary);
+      const b = hexToRgb(clubB.primary);
+      if (!a || !b) return false;
+      const dist = Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+      const lumA = 0.2126 * a.r + 0.7152 * a.g + 0.0722 * a.b;
+      const lumB = 0.2126 * b.r + 0.7152 * b.g + 0.0722 * b.b;
+      const lumDiff = Math.abs(lumA - lumB);
+      return dist < 115 && lumDiff < 75;
+    }
+
+    function getMatchKits(playerClub, rivalClub) {
+      const clash = hasSimilarPrimaryColor(playerClub, rivalClub);
+      const isSameClubMatch = playerClub && rivalClub && playerClub.id === rivalClub.id;
+      return {
+        effectivePlayerClub: getEffectiveClubKit(playerClub, clash),
+        effectiveRivalClub: getEffectiveClubKit(rivalClub, isSameClubMatch)
+      };
+    }
+
     function renderGameCanvas() {
       if (!gameCanvas || !gameCtx) return;
       const rect = gameCanvas.parentElement.getBoundingClientRect();
@@ -4472,8 +4511,7 @@
       const g = matchState.goal;
       const horizonY = matchState.horizonY;
       const { playerClub, rivalClub, rules, matchIndex } = getCurrentMatchInfo();
-      const isSameClubMatch = playerClub.id === rivalClub.id;
-      const effectiveRivalClub = getEffectiveClubKit(rivalClub, isSameClubMatch);
+      const { effectivePlayerClub, effectiveRivalClub } = getMatchKits(playerClub, rivalClub);
       const isPlayerShooting = matchState.turnIndex % 2 === 0;
 
       drawStadiumBackdrop(w, h, horizonY, effectiveRivalClub, matchIndex);
@@ -4567,7 +4605,7 @@
         drawAimingGuide(rules.guideMode);
       }
 
-      const keeperClub = isPlayerShooting ? effectiveRivalClub : playerClub;
+      const keeperClub = isPlayerShooting ? effectiveRivalClub : effectivePlayerClub;
       const ballInsideGoalBehindKeeper = matchState.shot.outcome === "GOAL" && matchState.phase === "RESULT_PAUSE";
 
       if (ballInsideGoalBehindKeeper) {
@@ -4599,7 +4637,7 @@
         drawFootball(false);
       }
 
-      const shooterClub = isPlayerShooting ? playerClub : effectiveRivalClub;
+      const shooterClub = isPlayerShooting ? effectivePlayerClub : effectiveRivalClub;
       drawArticulatedKicker(shooterClub, isPlayerShooting);
 
       matchState.particles.forEach(p => {
@@ -5220,30 +5258,53 @@
       }
     }
 
-    function shareVictory(cupName, clubName, pts) {
-      const shareText = `🏆 ¡Salí campeón de ${cupName} con ${clubName} (${pts} pts) en Super Penales del Barrio!`;
-      try {
-        if (navigator.share) {
-          navigator.share({ title: "Super Penales del Barrio", text: shareText })
-            .catch(() => {})
-            .finally(() => window.goToScreen("cupSelect"));
+    async function shareVictory(cupName, clubName, pts) {
+      const shareUrl = window.location.href;
+      const shareText = `🏆 ¡Salí campeón de ${cupName} con ${clubName} (${pts} pts) en Super Penales del Barrio! ¿Te animás a jugar y superarlo? ${shareUrl}`;
+
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: "Super Penales del Barrio",
+            text: shareText,
+            url: shareUrl
+          });
+          window.goToScreen("cupSelect");
           return;
+        } catch (e) {
+          if (e && e.name === "AbortError") {
+            window.goToScreen("cupSelect");
+            return;
+          }
+        }
+      }
+
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(shareText);
+          copied = true;
         }
       } catch (e) {}
 
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = shareText;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch (e) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = shareText;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
 
       window.showModal({
         title: "¡LISTO PARA COMPARTIR!",
-        badge: "COPIADO",
-        bodyHTML: `<p>Copiamos el mensaje al portapapeles:</p><p class="bg-white p-2 rounded border border-slate-950 text-xs font-bold">${shareText}</p>`,
+        badge: copied ? "COPIADO" : "COMPARTIR",
+        bodyHTML: `<p>${copied ? "Copiamos el mensaje y el enlace al portapapeles:" : "Copiá este mensaje y el enlace para invitar a jugar:"}</p><p class="bg-white p-2 rounded border border-slate-950 text-xs font-bold break-all">${shareText}</p>`,
         buttons: [{ label: "¡Genial!", onClick: () => window.goToScreen("cupSelect") }]
       });
     }
