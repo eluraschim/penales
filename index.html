@@ -931,7 +931,8 @@
        BLOQUE 2: FIREBASE AUTH (GOOGLE) & FIRESTORE PARA PROGRESO Y RANKING
        ========================================================================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -939,7 +940,7 @@
       signInWithCustomToken,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import {
       getFirestore,
       doc,
@@ -947,23 +948,53 @@
       setDoc,
       collection,
       onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    const appId = typeof __app_id !== "undefined" ? __app_id : "super-penales-del-barrio";
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2avz7ZfSRXa87i2Kz6eNHsk4QtucPXu8",
+      authDomain: "penales-18a65.firebaseapp.com",
+      projectId: "penales-18a65",
+      storageBucket: "penales-18a65.firebasestorage.app",
+      messagingSenderId: "691210990390",
+      appId: "1:691210990390:web:087ffe145e4cfad85c7997",
+      measurementId: "G-92FY3S4MX3"
+    };
+
+    const appId = typeof __app_id !== "undefined" && __app_id ? __app_id : "super-penales-del-barrio";
     let firebaseReady = false;
     let auth = null;
     let db = null;
 
     try {
-      if (typeof __firebase_config !== "undefined" && __firebase_config) {
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
+      const rawCfg =
+        typeof __firebase_config !== "undefined" && __firebase_config
+          ? (typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config)
+          : firebaseConfig;
+
+      if (rawCfg && rawCfg.apiKey) {
+        const app = initializeApp(rawCfg);
+        if (typeof window !== "undefined" && location.protocol !== "file:") {
+          try { getAnalytics(app); } catch (e) {}
+        }
         auth = getAuth(app);
         db = getFirestore(app);
         firebaseReady = true;
       }
     } catch (e) {
       firebaseReady = false;
+    }
+
+    function computeTopClubId(clubPoints, fallbackClubId = "metro") {
+      let bestId = fallbackClubId || "metro";
+      let maxPts = -1;
+      Object.keys(clubPoints || {}).forEach((cid) => {
+        const pts = Number(clubPoints[cid]) || 0;
+        if (pts > maxPts) {
+          maxPts = pts;
+          bestId = cid;
+        }
+      });
+      return bestId;
     }
 
     window.CloudSync = {
@@ -1001,19 +1032,29 @@
           );
         });
 
+        const mergedClubPoints = { ...(existingData.clubPoints || {}) };
+        Object.keys(stateData.clubPoints || {}).forEach(cid => {
+          const localVal = Number((stateData.clubPoints || {})[cid]) || 0;
+          const cloudVal = Number(mergedClubPoints[cid]) || 0;
+          mergedClubPoints[cid] = Math.max(localVal, cloudVal);
+        });
+
         const payloadToSave = {
           ...stateData,
-          bestCupScores: mergedCupScores
+          bestCupScores: mergedCupScores,
+          clubPoints: mergedClubPoints
         };
         await setDoc(privateRef, payloadToSave, { merge: true });
 
         const totalScore = Object.values(mergedCupScores).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const favoriteClubId = computeTopClubId(mergedClubPoints, bestClubId || stateData.selectedClubId || "metro");
 
         const publicRankRef = doc(db, "artifacts", appId, "public", "data", "ranking", uid);
         await setDoc(publicRankRef, {
           uid,
           displayName: user.displayName || "Crack del Potrero",
-          favoriteClubId: bestClubId || "metro",
+          favoriteClubId,
+          clubPoints: mergedClubPoints,
           cupScores: mergedCupScores,
           totalScore,
           cupsWon: Math.max(0, (stateData.unlockedCups || [1]).length - 1),
@@ -1086,7 +1127,8 @@
         shortsColor: "#1d4ed8",
         accent: "#facc15",
         pattern: "stripes",
-        awayKit: { primary: "#0f172a", secondary: "#facc15", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "band" },
+        socksColor: "#1d4ed8",
+        awayKit: { primary: "#ffffff", secondary: "#0284c7", shortsColor: "#ffffff", socksColor: "#ffffff", numberColor: "#0284c7", pattern: "band" },
         emblemType: "M_METRO",
         traitTitle: "Mística Mariano Acosta",
         traitDesc: "Equipo de colegio y potrero: pegada prolija, buena comba y temple parejo.",
@@ -1589,6 +1631,7 @@
         primary: club.awayKit.primary,
         secondary: club.awayKit.secondary,
         shortsColor: club.awayKit.shortsColor || club.shortsColor,
+        socksColor: club.awayKit.socksColor || club.socksColor,
         numberColor: club.awayKit.numberColor || club.numberColor,
         pattern: club.awayKit.pattern || club.pattern
       };
@@ -1676,7 +1719,7 @@
           await window.CloudSync.saveUserProgressAndRanking(
             currentGoogleUser,
             saveState,
-            saveState.selectedClubId || getMostPointsClubId()
+            getMostPointsClubId()
           );
         } catch (e) {}
       }
@@ -2200,7 +2243,7 @@
       const totalPts = getTotalBestPoints();
       document.getElementById("ranking-personal-total").textContent = `TOTAL: ${totalPts} PTS`;
 
-      const topClub = getClubById(saveState.selectedClubId || getMostPointsClubId());
+      const topClub = getClubById(getMostPointsClubId());
       const topClubPts = (saveState.clubPoints && saveState.clubPoints[topClub.id]) || 0;
       const dbReady = window.CloudSync && window.CloudSync.isReady();
 
@@ -2268,7 +2311,7 @@
       ];
 
       let combined = [...cloudLeaderboard];
-      const myBestClubId = saveState.selectedClubId || getMostPointsClubId();
+      const myBestClubId = getMostPointsClubId();
 
       if (currentGoogleUser) {
         const idx = combined.findIndex(r => r.uid === currentGoogleUser.uid);
@@ -2726,6 +2769,101 @@
       ctx.restore();
     }
 
+    const CUP_MAP_THEMES = {
+      1: {
+        // Mapa 1: Conurbano y Barrios Porteños (AMBA / Riachuelo y Río de la Plata)
+        seaTop: "#082f49",
+        seaBot: "#0c4a6e",
+        landFill: "#2e6f40",
+        landDetail: "#3f8f54",
+        shape: [
+          [0.16, 0.14], [0.58, 0.11], [0.78, 0.24], [0.84, 0.46],
+          [0.76, 0.72], [0.56, 0.88], [0.24, 0.85], [0.13, 0.62],
+          [0.12, 0.34]
+        ],
+        slots: [
+          { x: 0.27, y: 0.31 },
+          { x: 0.50, y: 0.24 },
+          { x: 0.68, y: 0.42 },
+          { x: 0.58, y: 0.69 },
+          { x: 0.32, y: 0.66 }
+        ]
+      },
+      2: {
+        // Mapa 2: Ruta Federal (De Mendoza y el Sur hasta el Litoral)
+        seaTop: "#172554",
+        seaBot: "#1e3a8a",
+        landFill: "#3b6e4c",
+        landDetail: "#528c66",
+        shape: [
+          [0.24, 0.10], [0.66, 0.12], [0.82, 0.30], [0.78, 0.56],
+          [0.64, 0.84], [0.34, 0.89], [0.16, 0.66], [0.14, 0.36]
+        ],
+        slots: [
+          { x: 0.29, y: 0.52 },
+          { x: 0.44, y: 0.28 },
+          { x: 0.66, y: 0.29 },
+          { x: 0.64, y: 0.58 },
+          { x: 0.44, y: 0.72 }
+        ]
+      },
+      3: {
+        // Mapa 3: Corredor Rosario - Córdoba (Pampa y Sierras)
+        seaTop: "#0f172a",
+        seaBot: "#1e293b",
+        landFill: "#4d7c0f",
+        landDetail: "#65a30d",
+        shape: [
+          [0.18, 0.14], [0.76, 0.14], [0.85, 0.38], [0.80, 0.74],
+          [0.54, 0.88], [0.22, 0.84], [0.14, 0.50]
+        ],
+        slots: [
+          { x: 0.67, y: 0.64 },
+          { x: 0.66, y: 0.34 },
+          { x: 0.45, y: 0.27 },
+          { x: 0.28, y: 0.48 },
+          { x: 0.36, y: 0.70 }
+        ]
+      },
+      4: {
+        // Mapa 4: Eje Metropolitano y La Plata (Río de la Plata y Bosque)
+        seaTop: "#091e3a",
+        seaBot: "#134e4a",
+        landFill: "#1f6f54",
+        landDetail: "#2d8a68",
+        shape: [
+          [0.15, 0.16], [0.54, 0.12], [0.74, 0.30], [0.84, 0.58],
+          [0.74, 0.85], [0.36, 0.87], [0.15, 0.68], [0.13, 0.38]
+        ],
+        slots: [
+          { x: 0.28, y: 0.32 },
+          { x: 0.48, y: 0.27 },
+          { x: 0.31, y: 0.60 },
+          { x: 0.54, y: 0.68 },
+          { x: 0.70, y: 0.63 }
+        ]
+      },
+      5: {
+        // Mapa 5: República Argentina - Los Cinco Grandes (CABA y Avellaneda)
+        seaTop: "#0a1d37",
+        seaBot: "#123456",
+        landFill: "#2b593f",
+        landDetail: "#3a7554",
+        shape: [
+          [0.36, 0.08], [0.64, 0.10], [0.77, 0.26], [0.73, 0.45],
+          [0.78, 0.60], [0.62, 0.72], [0.50, 0.91], [0.36, 0.91],
+          [0.27, 0.68], [0.21, 0.42], [0.26, 0.20]
+        ],
+        slots: [
+          { x: 0.45, y: 0.22 },
+          { x: 0.61, y: 0.33 },
+          { x: 0.37, y: 0.45 },
+          { x: 0.58, y: 0.56 },
+          { x: 0.43, y: 0.73 }
+        ]
+      }
+    };
+
     function drawStreetFighterMap(now = 0, animT = 1) {
       if (!mapCanvas || !mapCtx) return;
       const rect = mapCanvas.parentElement.getBoundingClientRect();
@@ -2737,11 +2875,12 @@
 
       const w = rect.width;
       const h = rect.height;
-      const { playerClub, rivals, matchIndex } = getCurrentMatchInfo();
+      const { cup, playerClub, rivals, matchIndex } = getCurrentMatchInfo();
+      const theme = CUP_MAP_THEMES[cup.id] || CUP_MAP_THEMES[1];
 
       const seaGrad = mapCtx.createLinearGradient(0, 0, 0, h);
-      seaGrad.addColorStop(0, "#0a1d37");
-      seaGrad.addColorStop(1, "#123456");
+      seaGrad.addColorStop(0, theme.seaTop);
+      seaGrad.addColorStop(1, theme.seaBot);
       mapCtx.fillStyle = seaGrad;
       mapCtx.fillRect(0, 0, w, h);
 
@@ -2760,18 +2899,12 @@
         mapCtx.stroke();
       }
 
-      const argShape = [
-        [0.44, 0.08], [0.58, 0.09], [0.68, 0.22], [0.63, 0.34],
-        [0.73, 0.46], [0.71, 0.56], [0.58, 0.62], [0.52, 0.74],
-        [0.46, 0.90], [0.39, 0.92], [0.34, 0.72], [0.23, 0.45],
-        [0.29, 0.24], [0.38, 0.12]
-      ];
       mapCtx.save();
-      mapCtx.fillStyle = "#2b593f";
+      mapCtx.fillStyle = theme.landFill;
       mapCtx.strokeStyle = "#121212";
       mapCtx.lineWidth = 4;
       mapCtx.beginPath();
-      argShape.forEach(([nx, ny], idx) => {
+      theme.shape.forEach(([nx, ny], idx) => {
         const px = nx * w;
         const py = ny * h;
         if (idx === 0) mapCtx.moveTo(px, py);
@@ -2780,15 +2913,20 @@
       mapCtx.closePath();
       mapCtx.fill();
       mapCtx.stroke();
+
+      // Relieve interno sutil dentro del territorio
+      mapCtx.clip();
+      mapCtx.strokeStyle = theme.landDetail;
+      mapCtx.lineWidth = 2;
+      for (let ry = h * 0.16; ry < h * 0.88; ry += 28) {
+        mapCtx.beginPath();
+        mapCtx.moveTo(w * 0.1, ry);
+        mapCtx.quadraticCurveTo(w * 0.5, ry - 10, w * 0.9, ry + 6);
+        mapCtx.stroke();
+      }
       mapCtx.restore();
 
-      const arcSlots = [
-        { x: 0.28, y: 0.30 },
-        { x: 0.52, y: 0.20 },
-        { x: 0.74, y: 0.36 },
-        { x: 0.66, y: 0.66 },
-        { x: 0.42, y: 0.78 }
-      ];
+      const arcSlots = theme.slots;
 
       const nodes = rivals.map((club, idx) => ({
         x: arcSlots[idx].x * w,
@@ -3552,9 +3690,9 @@
     // --------------------------------------------------------------------------
     function clampGoalkeeperToGoalFrame(x, y, dir) {
       const g = matchState.goal;
-      const padX = dir === "center" ? 28 : 66;
+      const padX = dir === "center" ? 20 : 26;
       const clampedX = Math.max(g.x + padX, Math.min(g.x + g.w - padX, x));
-      const minY = dir === "center" ? (g.y + 80) : (g.y + 42);
+      const minY = dir === "center" ? (g.y + 64) : (g.y + 24);
       const clampedY = Math.max(minY, Math.min(g.y + g.h, y));
       return { x: clampedX, y: clampedY };
     }
@@ -3565,18 +3703,18 @@
       let rawY = g.y + g.h * 0.65;
 
       if (dir === "left") {
-        rawX = g.x + g.w * 0.22;
-        if (heightZone === "high") rawY = g.y + g.h * 0.42;
-        else if (heightZone === "low") rawY = g.y + g.h * 0.90;
-        else rawY = g.y + g.h * 0.66;
+        rawX = g.x + g.w * 0.14;
+        if (heightZone === "high") rawY = g.y + g.h * 0.30;
+        else if (heightZone === "low") rawY = g.y + g.h * 0.94;
+        else rawY = g.y + g.h * 0.64;
       } else if (dir === "right") {
-        rawX = g.x + g.w * 0.78;
-        if (heightZone === "high") rawY = g.y + g.h * 0.42;
-        else if (heightZone === "low") rawY = g.y + g.h * 0.90;
-        else rawY = g.y + g.h * 0.66;
+        rawX = g.x + g.w * 0.86;
+        if (heightZone === "high") rawY = g.y + g.h * 0.30;
+        else if (heightZone === "low") rawY = g.y + g.h * 0.94;
+        else rawY = g.y + g.h * 0.64;
       } else {
         rawX = g.x + g.w * 0.50;
-        rawY = heightZone === "high" ? (g.y + 80) : (g.y + g.h * 0.88);
+        rawY = heightZone === "high" ? (g.y + 64) : (g.y + g.h * 0.90);
       }
 
       return clampGoalkeeperToGoalFrame(rawX, rawY, dir);
@@ -3729,37 +3867,38 @@
     function checkBallHitsGoalkeeper(bx, by, br) {
       const g = matchState.goal;
       const gk = matchState.gk;
-      const isLowBall = by > g.y + g.h * 0.66;
+      const isLowBall = by > g.y + g.h * 0.72;
 
       if ((gk.dir === "left" || gk.dir === "right") && gk.heightZone === "high" && isLowBall) {
-        if (!gk.diveStartedBeforeShot || !gk.fallingToGround || gk.fallT < 0.72) {
+        if (!gk.diveStartedBeforeShot || !gk.fallingToGround || gk.fallT < 0.65) {
           return false;
         }
       }
 
       const hitCircles = [];
-      const pad = br * 0.85;
+      const pad = br * 1.15;
 
       if (gk.dir === "left" || gk.dir === "right") {
         const sign = gk.dir === "left" ? -1 : 1;
-        const bodyCy = gk.y - 16;
-        hitCircles.push({ x: gk.x - sign * 24, y: bodyCy + 3, r: 15 + pad });
-        hitCircles.push({ x: gk.x, y: bodyCy, r: 18 + pad });
-        hitCircles.push({ x: gk.x + sign * 20, y: bodyCy - 3, r: 17 + pad });
-        hitCircles.push({ x: gk.x + sign * 38, y: bodyCy - 7, r: 13 + pad });
-        hitCircles.push({ x: gk.x + sign * 56, y: bodyCy - 9, r: 16 + pad });
+        const zoneShiftY = gk.heightZone === "high" ? -8 : (gk.heightZone === "low" ? 4 : 0);
+        const bodyCy = gk.y - 16 + zoneShiftY;
+        hitCircles.push({ x: gk.x - sign * 24, y: bodyCy + 4, r: 16 + pad });
+        hitCircles.push({ x: gk.x, y: bodyCy, r: 20 + pad });
+        hitCircles.push({ x: gk.x + sign * 20, y: bodyCy - 3, r: 19 + pad });
+        hitCircles.push({ x: gk.x + sign * 38, y: bodyCy - 7, r: 16 + pad });
+        hitCircles.push({ x: gk.x + sign * 58, y: bodyCy - 10, r: 22 + pad });
       } else if (gk.dir === "center") {
+        hitCircles.push({ x: gk.x, y: gk.y - 16, r: 18 + pad });
+        hitCircles.push({ x: gk.x, y: gk.y - 44, r: 21 + pad });
+        hitCircles.push({ x: gk.x, y: gk.y - 69, r: 16 + pad });
+        hitCircles.push({ x: gk.x - 16, y: gk.y - 88, r: 17 + pad });
+        hitCircles.push({ x: gk.x + 16, y: gk.y - 88, r: 17 + pad });
+      } else {
         hitCircles.push({ x: gk.x, y: gk.y - 16, r: 16 + pad });
         hitCircles.push({ x: gk.x, y: gk.y - 44, r: 19 + pad });
-        hitCircles.push({ x: gk.x, y: gk.y - 69, r: 13 + pad });
-        hitCircles.push({ x: gk.x - 14, y: gk.y - 86, r: 13 + pad });
-        hitCircles.push({ x: gk.x + 14, y: gk.y - 86, r: 13 + pad });
-      } else {
-        hitCircles.push({ x: gk.x, y: gk.y - 16, r: 15 + pad });
-        hitCircles.push({ x: gk.x, y: gk.y - 44, r: 18 + pad });
-        hitCircles.push({ x: gk.x, y: gk.y - 69, r: 12.5 + pad });
-        hitCircles.push({ x: gk.x - 22, y: gk.y - 43, r: 12 + pad });
-        hitCircles.push({ x: gk.x + 22, y: gk.y - 43, r: 12 + pad });
+        hitCircles.push({ x: gk.x, y: gk.y - 69, r: 14 + pad });
+        hitCircles.push({ x: gk.x - 24, y: gk.y - 43, r: 14 + pad });
+        hitCircles.push({ x: gk.x + 24, y: gk.y - 43, r: 14 + pad });
       }
 
       return hitCircles.some(c => Math.hypot(bx - c.x, by - c.y) <= c.r);
@@ -3806,7 +3945,6 @@
         playSound("post");
         spawnParticles(sx, sy, "#ffffff", 16);
         showCallout("¡PALOOO! ¡CLANK!", "text-amber-300");
-        if (isPlayerShooting) addHype(6);
       } else if (!insideFrame) {
         matchState.shot.outcome = "MISS";
         playSound("save");
@@ -3826,10 +3964,9 @@
           if (!isPlayerShooting) {
             matchState.matchSavesCount += 1;
             matchState.matchPoints = matchState.matchGoalsCount + matchState.matchSavesCount;
-            addHype(22);
+            addHype(25);
             showCallout("¡ATAJADÓN!", "text-sky-300");
           } else {
-            addHype(8);
             showCallout("¡ATAJÓ EL ARQUERO!", "text-sky-300");
           }
         } else {
@@ -3846,7 +3983,7 @@
           if (isPlayerShooting) {
             matchState.matchGoalsCount += 1;
             matchState.matchPoints = matchState.matchGoalsCount + matchState.matchSavesCount;
-            addHype(matchState.shot.isHype ? 0 : 18);
+            addHype(matchState.shot.isHype ? 0 : 20);
             showCallout("¡GOOOLAZO!", "text-yellow-400");
           } else {
             showCallout("¡GOL RIVAL!", "text-red-500");
@@ -3987,7 +4124,8 @@
       if (matchState.gk.dir !== "idle") {
         const g = matchState.goal;
         if (matchState.gk.diveT < 1) {
-          matchState.gk.diveT = Math.min(1, matchState.gk.diveT + dt * 4.4);
+          const wideScreenBoost = (typeof gameCanvas !== "undefined" && gameCanvas.getBoundingClientRect().width >= 768) ? 1.25 : 1.0;
+          matchState.gk.diveT = Math.min(1, matchState.gk.diveT + dt * 4.6 * wideScreenBoost);
           const ease = 1 - Math.pow(1 - matchState.gk.diveT, 3);
           const rawX = matchState.gk.startX + (matchState.gk.targetX - matchState.gk.startX) * ease;
           const rawY = matchState.gk.startY + (matchState.gk.targetY - matchState.gk.startY) * ease;
@@ -4902,7 +5040,7 @@
       const leftLegY = -24 + stride * 7;
       const rightLegY = -24 - stride * 9;
 
-      gameCtx.fillStyle = club.primary;
+      gameCtx.fillStyle = club.socksColor || club.primary;
       gameCtx.beginPath();
       gameCtx.roundRect(-14, leftLegY, 10, 24, 4);
       gameCtx.fill();
@@ -4914,7 +5052,7 @@
       gameCtx.fill();
       gameCtx.stroke();
 
-      gameCtx.fillStyle = club.primary;
+      gameCtx.fillStyle = club.socksColor || club.primary;
       gameCtx.beginPath();
       gameCtx.roundRect(4, rightLegY, 10, 24, 4);
       gameCtx.fill();
@@ -5182,6 +5320,7 @@
         saveState.activeCampaign.currentCupSaves = ((saveState.activeCampaign.currentCupSaves) || 0) + matchState.matchSavesCount;
         saveState.activeCampaign.justAdvancedFrom = matchIndex;
         saveState.activeCampaign.matchIndex = matchIndex + 1;
+        saveState.bestCupScores[cup.id] = Math.max(Number(saveState.bestCupScores[cup.id]) || 0, newCupPts);
         persistSave();
 
         window.showModal({
@@ -5260,13 +5399,14 @@
 
     async function shareVictory(cupName, clubName, pts) {
       const shareUrl = window.location.href;
-      const shareText = `🏆 ¡Salí campeón de ${cupName} con ${clubName} (${pts} pts) en Super Penales del Barrio! ¿Te animás a jugar y superarlo? ${shareUrl}`;
+      const shareMessage = `🏆 ¡Salí campeón de ${cupName} con ${clubName} (${pts} pts) en Super Penales del Barrio! ¿Te animás a jugar y superarlo?`;
+      const shareTextWithUrl = `${shareMessage} ${shareUrl}`;
 
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         try {
           await navigator.share({
             title: "Super Penales del Barrio",
-            text: shareText,
+            text: shareMessage,
             url: shareUrl
           });
           window.goToScreen("cupSelect");
@@ -5282,7 +5422,7 @@
       let copied = false;
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          await navigator.clipboard.writeText(shareText);
+          await navigator.clipboard.writeText(shareTextWithUrl);
           copied = true;
         }
       } catch (e) {}
@@ -5290,7 +5430,7 @@
       if (!copied) {
         try {
           const ta = document.createElement("textarea");
-          ta.value = shareText;
+          ta.value = shareTextWithUrl;
           ta.setAttribute("readonly", "");
           ta.style.position = "fixed";
           ta.style.opacity = "0";
@@ -5304,7 +5444,7 @@
       window.showModal({
         title: "¡LISTO PARA COMPARTIR!",
         badge: copied ? "COPIADO" : "COMPARTIR",
-        bodyHTML: `<p>${copied ? "Copiamos el mensaje y el enlace al portapapeles:" : "Copiá este mensaje y el enlace para invitar a jugar:"}</p><p class="bg-white p-2 rounded border border-slate-950 text-xs font-bold break-all">${shareText}</p>`,
+        bodyHTML: `<p>${copied ? "Copiamos el mensaje y el enlace al portapapeles:" : "Copiá este mensaje y el enlace para invitar a jugar:"}</p><p class="bg-white p-2 rounded border border-slate-950 text-xs font-bold break-all">${shareTextWithUrl}</p>`,
         buttons: [{ label: "¡Genial!", onClick: () => window.goToScreen("cupSelect") }]
       });
     }
