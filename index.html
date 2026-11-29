@@ -1021,45 +1021,38 @@
         if (!firebaseReady || !db || !user || user.isAnonymous) return;
         const uid = user.uid;
         const privateRef = doc(db, "artifacts", appId, "users", uid, "profile", "saveData");
-        const existingSnap = await getDoc(privateRef);
-        const existingData = existingSnap.exists() ? existingSnap.data() : {};
 
-        const mergedCupScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        const cleanCupScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
         [1, 2, 3, 4, 5].forEach(cId => {
-          mergedCupScores[cId] = Math.max(
-            Number((existingData.bestCupScores || {})[cId]) || 0,
-            Number((stateData.bestCupScores || {})[cId]) || 0
-          );
+          cleanCupScores[cId] = Number((stateData.bestCupScores || {})[cId]) || 0;
         });
 
-        const mergedClubPoints = { ...(existingData.clubPoints || {}) };
+        const cleanClubPoints = {};
         Object.keys(stateData.clubPoints || {}).forEach(cid => {
-          const localVal = Number((stateData.clubPoints || {})[cid]) || 0;
-          const cloudVal = Number(mergedClubPoints[cid]) || 0;
-          mergedClubPoints[cid] = Math.max(localVal, cloudVal);
+          cleanClubPoints[cid] = Number((stateData.clubPoints || {})[cid]) || 0;
         });
 
         const payloadToSave = {
           ...stateData,
-          bestCupScores: mergedCupScores,
-          clubPoints: mergedClubPoints
+          bestCupScores: cleanCupScores,
+          clubPoints: cleanClubPoints
         };
-        await setDoc(privateRef, payloadToSave, { merge: true });
+        await setDoc(privateRef, payloadToSave);
 
-        const totalScore = Object.values(mergedCupScores).reduce((acc, v) => acc + (Number(v) || 0), 0);
-        const favoriteClubId = computeTopClubId(mergedClubPoints, bestClubId || stateData.selectedClubId || "metro");
+        const totalScore = Object.values(cleanCupScores).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const favoriteClubId = computeTopClubId(cleanClubPoints, bestClubId || stateData.selectedClubId || "metro");
 
         const publicRankRef = doc(db, "artifacts", appId, "public", "data", "ranking", uid);
         await setDoc(publicRankRef, {
           uid,
           displayName: user.displayName || "Crack del Potrero",
           favoriteClubId,
-          clubPoints: mergedClubPoints,
-          cupScores: mergedCupScores,
+          clubPoints: cleanClubPoints,
+          cupScores: cleanCupScores,
           totalScore,
           cupsWon: Math.max(0, (stateData.unlockedCups || [1]).length - 1),
           updatedAt: Date.now()
-        }, { merge: true });
+        });
       },
       subscribeRanking: (callback) => {
         if (!firebaseReady || !db) return;
@@ -1739,39 +1732,38 @@
         try {
           const cloudData = await window.CloudSync.loadUserProgress(user.uid);
           if (cloudData) {
-            const mergedClubs = Array.from(new Set(["metro", ...saveState.unlockedClubs, ...(cloudData.unlockedClubs || [])]));
-            const mergedCups = Array.from(new Set([1, ...saveState.unlockedCups, ...(cloudData.unlockedCups || [])]));
-            const mergedChamps = Array.from(new Set([...saveState.cup5Champions, ...(cloudData.cup5Champions || [])]));
-            const mergedScores = { ...saveState.bestCupScores };
-            [1, 2, 3, 4, 5].forEach(cId => {
-              mergedScores[cId] = Math.max(mergedScores[cId] || 0, (cloudData.bestCupScores || {})[cId] || 0);
+            const freshFromCloud = sanitizeSaveData({
+              selectedClubId: cloudData.selectedClubId || "metro",
+              unlockedClubs: cloudData.unlockedClubs || ["metro"],
+              unlockedCups: cloudData.unlockedCups || [1],
+              cup5Champions: cloudData.cup5Champions || [],
+              bestCupScores: cloudData.bestCupScores || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+              clubPoints: cloudData.clubPoints || { metro: 0 },
+              hypeTutorialSeen: Boolean(cloudData.hypeTutorialSeen),
+              activeCampaign: cloudData.activeCampaign || null
             });
-            const mergedClubPts = { ...saveState.clubPoints };
-            Object.keys(cloudData.clubPoints || {}).forEach(cid => {
-              mergedClubPts[cid] = Math.max(mergedClubPts[cid] || 0, Number(cloudData.clubPoints[cid]) || 0);
-            });
-
-            saveState.unlockedClubs = mergedClubs;
-            saveState.unlockedCups = mergedCups;
-            saveState.cup5Champions = mergedChamps;
-            saveState.bestCupScores = mergedScores;
-            saveState.clubPoints = mergedClubPts;
-            if (typeof cloudData.hypeTutorialSeen === "boolean") {
-              saveState.hypeTutorialSeen = saveState.hypeTutorialSeen || cloudData.hypeTutorialSeen;
-            }
-            if (cloudData.selectedClubId && mergedClubs.includes(cloudData.selectedClubId)) {
-              saveState.selectedClubId = cloudData.selectedClubId;
-            } else {
-              saveState.selectedClubId = "metro";
-            }
+            saveState = freshFromCloud;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+            } catch (e) {}
+            updateAuthUI();
+          } else {
+            saveState = sanitizeSaveData(null);
+            await persistSave();
           }
-          await persistSave();
         } catch (e) {}
+      } else if (!user) {
+        saveState = sanitizeSaveData(null);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+        } catch (e) {}
+        updateAuthUI();
       }
       updateAuthUI();
       if (window.CURRENT_SCREEN === "ranking") renderRankingScreen();
       if (window.CURRENT_SCREEN === "teamSelect") renderTeamSelectScreen();
       if (window.CURRENT_SCREEN === "cupSelect") renderCupSelectScreen();
+      if (window.CURRENT_SCREEN === "map") renderMapScreen();
     };
 
     window.onRankingDataUpdated = (rows) => {
