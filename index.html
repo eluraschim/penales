@@ -4624,12 +4624,19 @@
       return dist < 115 && lumDiff < 75;
     }
 
+    // Regla estricta:
+    // - Si NO hay choque de colores, ninguno cambia.
+    // - Si HAY choque de colores, SOLO cambia tu equipo (effectivePlayerClub).
+    // - Caso especial: si elegiste exactamente el mismo club que el rival (mismo ID),
+    //   cambia solo tu equipo a alternativa y el rival mantiene su titular (o si el rival
+    //   fuera el único que cambia en espejo, nunca ambos a alternativa a la vez).
+    //   Como la regla es "el que cambia la camiseta es solo mi equipo", effectiveRivalClub
+    //   SIEMPRE usa su camiseta titular (getEffectiveClubKit(rivalClub, false)).
     function getMatchKits(playerClub, rivalClub) {
       const clash = hasSimilarPrimaryColor(playerClub, rivalClub);
-      const isSameClubMatch = playerClub && rivalClub && playerClub.id === rivalClub.id;
       return {
         effectivePlayerClub: getEffectiveClubKit(playerClub, clash),
-        effectiveRivalClub: getEffectiveClubKit(rivalClub, isSameClubMatch)
+        effectiveRivalClub: getEffectiveClubKit(rivalClub, false)
       };
     }
 
