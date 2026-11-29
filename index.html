@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Super Penales" />
-  <title>Super Penales del Barrio — Camino a la Gloria (v4.1)</title>
+  <title>Super Penales del Barrio — Camino a la Gloria (v5.0.1)</title>
   <script>
     // Generación dinámica de apple-touch-icon (iOS) y manifest.json (Android/Chrome PWA)
     (function setupDynamicPWA() {
@@ -131,6 +131,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background-color: #090d16;
       font-family: 'Rubik', sans-serif;
@@ -187,6 +188,7 @@
       display: none;
       width: 100%;
       height: 100%;
+      min-height: 0;
     }
     .screen.active {
       display: flex;
@@ -197,14 +199,16 @@
       z-index: 30;
       pointer-events: auto !important;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: pan-y;
       transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .cleat-btn * {
       pointer-events: none !important;
     }
-    .cleat-btn:hover {
-      transform: translateY(-4px) rotate(-1deg) scale(1.02);
+    @media (hover: hover) {
+      .cleat-btn:hover {
+        transform: translateY(-4px) rotate(-1deg) scale(1.02);
+      }
     }
     .cleat-btn:active {
       transform: translateY(2px) scale(0.97);
@@ -262,12 +266,12 @@
 <body class="bg-slate-950 flex items-center justify-center">
 
   <!-- CONTENEDOR PRINCIPAL DE LA APP -->
-  <div id="app" class="relative w-full h-full max-w-5xl mx-auto overflow-hidden bg-[#fdf6e3] sm:my-2 sm:h-[calc(100%-16px)] sm:rounded-2xl comic-panel flex flex-col">
+  <div id="app" class="relative w-full h-full h-[100dvh] max-w-5xl mx-auto overflow-hidden bg-[#fdf6e3] sm:my-2 sm:h-[calc(100dvh-16px)] sm:rounded-2xl comic-panel flex flex-col">
 
     <!-- =========================================================
          PANTALLA 1: PORTADA DE NOVELA GRÁFICA (CON SCROLL EN MÓVIL)
          ========================================================= -->
-    <section id="screen-home" class="screen active relative flex-col overflow-y-auto overflow-x-hidden comic-scroll">
+    <section id="screen-home" class="screen active relative flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain comic-scroll">
       <canvas id="home-bg-canvas" class="fixed sm:absolute inset-0 w-full h-full block pointer-events-none z-0"></canvas>
 
       <div class="relative z-20 flex-1 flex flex-col justify-between min-h-full">
@@ -443,7 +447,7 @@
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto comic-scroll p-3 sm:p-5 max-w-3xl w-full mx-auto space-y-4">
+      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll p-3 sm:p-5 max-w-3xl w-full mx-auto space-y-4">
         <div id="ranking-account-banner" class="bg-white rounded-2xl p-3.5 comic-panel-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
 
         <div class="bg-slate-900 text-white rounded-2xl p-4 comic-panel">
@@ -487,7 +491,7 @@
         <div id="team-preview-card" class="bg-white rounded-2xl p-3 comic-panel flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"></div>
       </div>
 
-      <div class="flex-1 overflow-y-auto comic-scroll px-3 sm:px-5 pb-2">
+      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll px-3 sm:px-5 pb-2">
         <div class="flex items-center justify-between mb-2">
           <span id="team-unlock-counter" class="font-sport font-black text-xs text-slate-800 uppercase">
             1 / 26 Clubes disponibles
@@ -523,7 +527,7 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto comic-scroll p-3 sm:p-5 flex flex-col gap-3 max-w-3xl w-full mx-auto">
+      <div class="flex-1 overflow-y-auto overscroll-y-contain comic-scroll p-3 sm:p-5 flex flex-col gap-3 max-w-3xl w-full mx-auto">
         <div id="cup-selected-team-banner" class="bg-white rounded-2xl p-3 comic-panel-sm flex items-center justify-between gap-3"></div>
 
         <div class="bg-slate-900 text-white rounded-2xl p-3.5 sm:p-4 comic-panel flex flex-col gap-2.5">
@@ -542,8 +546,8 @@
     <!-- =========================================================
          PANTALLA 3: MAPA ARCADE ESTILO STREET FIGHTER (COLECTIVO Y ESTELA)
          ========================================================= -->
-    <section id="screen-map" class="screen flex-col bg-slate-950 text-white overflow-hidden">
-      <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b-4 border-slate-950 flex items-center justify-between shrink-0">
+    <section id="screen-map" class="screen flex-col bg-slate-950 text-white overflow-y-auto overscroll-y-contain lg:overflow-hidden comic-scroll">
+      <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b-4 border-slate-950 flex items-center justify-between shrink-0 sticky top-0 z-20">
         <button id="btn-map-back" type="button" onclick="window.goToScreen('cupSelect')" class="bg-slate-700 hover:bg-slate-600 text-white font-sport font-bold text-xs sm:text-sm px-3 py-1.5 rounded-lg border-2 border-slate-950 cursor-pointer">
           ◀ Copas
         </button>
@@ -560,12 +564,12 @@
         </div>
       </div>
 
-      <div class="relative flex-1 flex flex-col lg:flex-row overflow-hidden">
-        <div class="relative flex-1 min-h-[240px] bg-[#0b192c] overflow-hidden">
+      <div class="relative flex-1 flex flex-col lg:flex-row min-h-0 lg:overflow-hidden">
+        <div class="relative flex-1 min-h-[210px] sm:min-h-[260px] bg-[#0b192c] overflow-hidden shrink-0 lg:shrink">
           <canvas id="map-canvas" class="w-full h-full block"></canvas>
         </div>
 
-        <div class="lg:w-96 bg-[#fdf6e3] text-slate-950 border-t-4 lg:border-t-0 lg:border-l-4 border-slate-950 p-4 flex flex-col justify-between shrink-0">
+        <div class="lg:w-96 bg-[#fdf6e3] text-slate-950 border-t-4 lg:border-t-0 lg:border-l-4 border-slate-950 p-3.5 sm:p-4 flex flex-col justify-between shrink-0 lg:overflow-y-auto comic-scroll">
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="bg-slate-950 text-yellow-400 font-sport font-black text-xs px-2.5 py-0.5 rounded uppercase">
@@ -706,8 +710,8 @@
     <!-- =========================================================
          MODALES PERSONALIZADOS (SIN alert() NI confirm())
          ========================================================= -->
-    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
-      <div id="modal-box" class="bg-[#fdf6e3] text-slate-950 w-full max-w-md rounded-2xl p-5 comic-panel comic-pop">
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 overflow-y-auto">
+      <div id="modal-box" class="bg-[#fdf6e3] text-slate-950 w-full max-w-md max-h-[90dvh] overflow-y-auto comic-scroll rounded-2xl p-5 comic-panel comic-pop my-auto">
         <div class="flex items-start justify-between gap-2 mb-2">
           <h3 id="modal-title" class="font-comic text-3xl text-slate-950 leading-none">TÍTULO</h3>
           <span id="modal-badge" class="bg-yellow-400 text-slate-950 font-sport font-black text-xs px-2 py-0.5 rounded border-2 border-slate-950">INFO</span>
@@ -874,7 +878,41 @@
         const el = document.getElementById(id);
         if (!el) return;
         let lastTriggered = 0;
-        const safeFire = (e) => {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchMoved = false;
+        let lastTouchCancelAt = 0;
+
+        el.addEventListener("touchstart", (e) => {
+          if (e.touches && e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchMoved = false;
+          }
+        }, { passive: true });
+
+        el.addEventListener("touchmove", (e) => {
+          if (e.touches && e.touches.length > 0) {
+            const dx = Math.abs(e.touches[0].clientX - touchStartX);
+            const dy = Math.abs(e.touches[0].clientY - touchStartY);
+            if (dx > 8 || dy > 8) {
+              touchMoved = true;
+              lastTouchCancelAt = Date.now();
+            }
+          }
+        }, { passive: true });
+
+        el.addEventListener("touchcancel", () => {
+          touchMoved = true;
+          lastTouchCancelAt = Date.now();
+        }, { passive: true });
+
+        el.addEventListener("touchend", (e) => {
+          if (touchMoved) {
+            touchMoved = false;
+            lastTouchCancelAt = Date.now();
+            return;
+          }
           if (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -883,9 +921,19 @@
           if (now - lastTriggered < 420) return;
           lastTriggered = now;
           fn();
-        };
-        el.addEventListener("click", safeFire);
-        el.addEventListener("touchend", safeFire, { passive: false });
+        }, { passive: false });
+
+        el.addEventListener("click", (e) => {
+          if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          const now = Date.now();
+          if (now - lastTouchCancelAt < 550) return;
+          if (now - lastTriggered < 420) return;
+          lastTriggered = now;
+          fn();
+        });
       });
     })();
   </script>
@@ -1049,6 +1097,7 @@
         shortsColor: "#1d4ed8",
         accent: "#facc15",
         pattern: "stripes",
+        awayKit: { primary: "#0f172a", secondary: "#facc15", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "band" },
         emblemType: "M_METRO",
         traitTitle: "Mística Mariano Acosta",
         traitDesc: "Equipo de colegio y potrero: pegada prolija, buena comba y temple parejo.",
@@ -1069,6 +1118,7 @@
         shortsColor: "#ffffff",
         accent: "#facc15",
         pattern: "solid",
+        awayKit: { primary: "#ffffff", secondary: "#15803d", shortsColor: "#15803d", numberColor: "#15803d", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Escuela de Caballito",
         traitDesc: "Histórico tablón de madera y tiros colocados con elegancia.",
@@ -1087,6 +1137,7 @@
         shortsColor: "#1d4ed8",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#1e3a8a", secondary: "#facc15", shortsColor: "#ffffff", numberColor: "#facc15", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Vértigo Bohemio",
         traitDesc: "Remates francos y directos buscando el palo en Villa Crespo.",
@@ -1105,6 +1156,7 @@
         shortsColor: "#ffffff",
         accent: "#121212",
         pattern: "band",
+        awayKit: { primary: "#dc2626", secondary: "#ffffff", shortsColor: "#dc2626", numberColor: "#ffffff", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Empuje del Oeste",
         traitDesc: "Localía pesada y remate seco del Gallo.",
@@ -1123,6 +1175,7 @@
         shortsColor: "#ffffff",
         accent: "#0f172a",
         pattern: "solid",
+        awayKit: { primary: "#0f172a", secondary: "#38bdf8", shortsColor: "#0f172a", numberColor: "#38bdf8", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Aguante Gasolero",
         traitDesc: "Arquero firme y resistencia en tandas cerradas.",
@@ -1141,6 +1194,7 @@
         shortsColor: "#1e3a8a",
         accent: "#38bdf8",
         pattern: "halves",
+        awayKit: { primary: "#ffffff", secondary: "#1e3a8a", shortsColor: "#ffffff", numberColor: "#1e3a8a", pattern: "stripes" },
         emblemType: "LETTER",
         traitTitle: "Golpe Lechero",
         traitDesc: "Tiros decididos buscando la red.",
@@ -1161,6 +1215,7 @@
         shortsColor: "#1d4ed8",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#1e3a8a", secondary: "#dc2626", shortsColor: "#ffffff", numberColor: "#ffffff", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Fuerza Tatengue",
         traitDesc: "Localía pesada en Santa Fe con tiros potentes.",
@@ -1179,6 +1234,7 @@
         shortsColor: "#1d4ed8",
         accent: "#ffffff",
         pattern: "band",
+        awayKit: { primary: "#ffffff", secondary: "#1d4ed8", shortsColor: "#ffffff", numberColor: "#dc2626", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Garra de Victoria",
         traitDesc: "Ejecución rápida y carácter en el Norte.",
@@ -1197,6 +1253,7 @@
         shortsColor: "#7f1d1d",
         accent: "#facc15",
         pattern: "solid",
+        awayKit: { primary: "#ffffff", secondary: "#7f1d1d", shortsColor: "#ffffff", numberColor: "#7f1d1d", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Toque Granate",
         traitDesc: "Gran precisión y comba cerrada al ángulo.",
@@ -1215,6 +1272,7 @@
         shortsColor: "#ffffff",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#0f172a", secondary: "#16a34a", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Templanza del Taladro",
         traitDesc: "Pegada firme y oficio en el Sur.",
@@ -1233,6 +1291,7 @@
         shortsColor: "#1e3a8a",
         accent: "#38bdf8",
         pattern: "solid",
+        awayKit: { primary: "#ffffff", secondary: "#1e3a8a", shortsColor: "#ffffff", numberColor: "#1e3a8a", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Ímpetu de la Lepra Mendocina",
         traitDesc: "Remate seco y reflejos al pie de la cordillera.",
@@ -1254,6 +1313,7 @@
         numberColor: "#ffffff",
         accent: "#ffffff",
         pattern: "halves",
+        awayKit: { primary: "#ffffff", secondary: "#dc2626", shortsColor: "#ffffff", numberColor: "#0f172a", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Rosca Leprosa",
         traitDesc: "Comba pronunciada y lectura fina del arco.",
@@ -1272,6 +1332,7 @@
         shortsColor: "#1d4ed8",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#ffffff", secondary: "#1d4ed8", shortsColor: "#ffffff", numberColor: "#1d4ed8", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Caldera de Arroyito",
         traitDesc: "Remates cargados de potencia y presión de tribuna.",
@@ -1290,6 +1351,7 @@
         shortsColor: "#1e3a8a",
         accent: "#facc15",
         pattern: "stripes",
+        awayKit: { primary: "#0f172a", secondary: "#38bdf8", shortsColor: "#0f172a", numberColor: "#facc15", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Vértigo Albiazul",
         traitDesc: "Combinación de potencia y velocidad.",
@@ -1308,6 +1370,7 @@
         shortsColor: "#0f172a",
         accent: "#ffffff",
         pattern: "solid",
+        awayKit: { primary: "#0f172a", secondary: "#38bdf8", shortsColor: "#0f172a", numberColor: "#38bdf8", pattern: "stripes" },
         emblemType: "LETTER",
         traitTitle: "Aguante Pirata de Alberdi",
         traitDesc: "Arquero muy bravo bajo los tres palos y temple de hierro.",
@@ -1326,6 +1389,7 @@
         shortsColor: "#ffffff",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#0f172a", secondary: "#dc2626", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Desparpajo de la Gloria",
         traitDesc: "Tiros rápidos, picardía y buena colocación.",
@@ -1347,6 +1411,7 @@
         numberColor: "#dc2626",
         accent: "#121212",
         pattern: "solid",
+        awayKit: { primary: "#dc2626", secondary: "#ffffff", shortsColor: "#dc2626", numberColor: "#ffffff", pattern: "solid" },
         emblemType: "LETTER",
         traitTitle: "Gustito Quemero",
         traitDesc: "Arcos monumentales del Palacio Ducó y comba elegante.",
@@ -1366,6 +1431,7 @@
         numberColor: "#1d4ed8",
         accent: "#121212",
         pattern: "vee",
+        awayKit: { primary: "#1d4ed8", secondary: "#ffffff", shortsColor: "#1d4ed8", numberColor: "#ffffff", pattern: "vee" },
         emblemType: "LETTER",
         traitTitle: "Solidez del Fortín",
         traitDesc: "Estructura firme, pegada limpia y arquero seguro.",
@@ -1384,6 +1450,7 @@
         shortsColor: "#ffffff",
         accent: "#121212",
         pattern: "band",
+        awayKit: { primary: "#1e3a8a", secondary: "#ffffff", shortsColor: "#1e3a8a", numberColor: "#ffffff", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Pasión del Bosque",
         traitDesc: "Rodeado de eucaliptos en El Bosque: aguante y pegada brava.",
@@ -1402,6 +1469,7 @@
         shortsColor: "#0f172a",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#0f172a", secondary: "#dc2626", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Mística Pincharrata",
         traitDesc: "Temple copero en momentos límite y tiros decisivos.",
@@ -1420,6 +1488,7 @@
         shortsColor: "#dc2626",
         accent: "#facc15",
         pattern: "sash",
+        awayKit: { primary: "#ffffff", secondary: "#dc2626", shortsColor: "#ffffff", numberColor: "#dc2626", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Semillero del Mundo",
         traitDesc: "Colocación quirúrgica pegada a los palos.",
@@ -1440,6 +1509,7 @@
         shortsColor: "#1e3a8a",
         accent: "#121212",
         pattern: "band",
+        awayKit: { primary: "#facc15", secondary: "#1e3a8a", shortsColor: "#facc15", numberColor: "#1e3a8a", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Presión de La Bombonera",
         traitDesc: "Tres bandejas verticales vibrando, pegada explosiva y arquero imponente.",
@@ -1458,6 +1528,7 @@
         shortsColor: "#0f172a",
         accent: "#121212",
         pattern: "sash",
+        awayKit: { primary: "#dc2626", secondary: "#0f172a", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "stripes" },
         emblemType: "LETTER",
         traitTitle: "Precisión Monumental",
         traitDesc: "Anillo olímpico imponente, velocidad y comba fina.",
@@ -1476,6 +1547,7 @@
         shortsColor: "#1e3a8a",
         accent: "#facc15",
         pattern: "solid",
+        awayKit: { primary: "#0f172a", secondary: "#dc2626", shortsColor: "#0f172a", numberColor: "#ffffff", pattern: "sash" },
         emblemType: "LETTER",
         traitTitle: "Oficio Rey de Copas",
         traitDesc: "Sus cuatro gargantas del Diablo y jerarquía en penales.",
@@ -1494,6 +1566,7 @@
         shortsColor: "#0f172a",
         accent: "#121212",
         pattern: "stripes",
+        awayKit: { primary: "#1e3a8a", secondary: "#38bdf8", shortsColor: "#1e3a8a", numberColor: "#ffffff", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Vértigo de la Academia",
         traitDesc: "Techo circular del Cilindro de Avellaneda y reflejos felinos.",
@@ -1512,12 +1585,25 @@
         shortsColor: "#1e3a8a",
         accent: "#ffffff",
         pattern: "stripes",
+        awayKit: { primary: "#ffffff", secondary: "#1e3a8a", shortsColor: "#ffffff", numberColor: "#dc2626", pattern: "band" },
         emblemType: "LETTER",
         traitTitle: "Mística Azulgrana",
         traitDesc: "Aguante de tablón y remates con rosca venenosa.",
         stats: { power: 1.12, curve: 1.13, gkReflex: 1.12 }
       }
     ];
+
+    function getEffectiveClubKit(club, useAwayKit) {
+      if (!useAwayKit || !club || !club.awayKit) return club;
+      return {
+        ...club,
+        primary: club.awayKit.primary,
+        secondary: club.awayKit.secondary,
+        shortsColor: club.awayKit.shortsColor || club.shortsColor,
+        numberColor: club.awayKit.numberColor || club.numberColor,
+        pattern: club.awayKit.pattern || club.pattern
+      };
+    }
 
     // --------------------------------------------------------------------------
     // GUARDADO LOCAL + SINCRONIZACIÓN CON GOOGLE / RANKING
@@ -3720,7 +3806,6 @@
         playSound("post");
         spawnParticles(sx, sy, "#ffffff", 16);
         showCallout("¡PALOOO! ¡CLANK!", "text-amber-300");
-        if (isPlayerShooting) addHype(10);
       } else if (!insideFrame) {
         matchState.shot.outcome = "MISS";
         playSound("save");
@@ -3743,7 +3828,6 @@
             addHype(35);
             showCallout("¡ATAJADÓN!", "text-sky-300");
           } else {
-            addHype(15);
             showCallout("¡ATAJÓ EL ARQUERO!", "text-sky-300");
           }
         } else {
@@ -4388,9 +4472,11 @@
       const g = matchState.goal;
       const horizonY = matchState.horizonY;
       const { playerClub, rivalClub, rules, matchIndex } = getCurrentMatchInfo();
+      const isSameClubMatch = playerClub.id === rivalClub.id;
+      const effectiveRivalClub = getEffectiveClubKit(rivalClub, isSameClubMatch);
       const isPlayerShooting = matchState.turnIndex % 2 === 0;
 
-      drawStadiumBackdrop(w, h, horizonY, rivalClub, matchIndex);
+      drawStadiumBackdrop(w, h, horizonY, effectiveRivalClub, matchIndex);
 
       const grassGrad = gameCtx.createLinearGradient(0, horizonY, 0, h);
       grassGrad.addColorStop(0, "#15803d");
@@ -4440,7 +4526,7 @@
       gameCtx.fill();
       gameCtx.stroke();
 
-      drawStadiumSignAboveCrossbar(g, rivalClub);
+      drawStadiumSignAboveCrossbar(g, effectiveRivalClub);
 
       const depthInset = 20;
       gameCtx.fillStyle = "rgba(15, 23, 42, 0.22)";
@@ -4481,7 +4567,7 @@
         drawAimingGuide(rules.guideMode);
       }
 
-      const keeperClub = isPlayerShooting ? rivalClub : playerClub;
+      const keeperClub = isPlayerShooting ? effectiveRivalClub : playerClub;
       const ballInsideGoalBehindKeeper = matchState.shot.outcome === "GOAL" && matchState.phase === "RESULT_PAUSE";
 
       if (ballInsideGoalBehindKeeper) {
@@ -4513,7 +4599,7 @@
         drawFootball(false);
       }
 
-      const shooterClub = isPlayerShooting ? playerClub : rivalClub;
+      const shooterClub = isPlayerShooting ? playerClub : effectiveRivalClub;
       drawArticulatedKicker(shooterClub, isPlayerShooting);
 
       matchState.particles.forEach(p => {
@@ -5008,6 +5094,12 @@
       saveState.clubPoints[playerClub.id] = (Number(saveState.clubPoints[playerClub.id]) || 0) + earnedPts;
 
       if (!playerWon) {
+        const prevCupPts = (saveState.activeCampaign && saveState.activeCampaign.currentCupPoints) || 0;
+        const totalCampaignPts = prevCupPts + earnedPts;
+        const prevBest = saveState.bestCupScores[cup.id] || 0;
+        const isNewRecord = totalCampaignPts > prevBest;
+        saveState.bestCupScores[cup.id] = Math.max(prevBest, totalCampaignPts);
+
         if (saveState.activeCampaign) {
           saveState.activeCampaign.matchIndex = 0;
           saveState.activeCampaign.currentCupPoints = 0;
@@ -5023,6 +5115,9 @@
           badge: `${pGoals} - ${rGoals}`,
           bodyHTML: `
             <p><strong>${rivalClub.name}</strong> se quedó con la tanda por penales (${pGoals}-${rGoals}).</p>
+            <div class="bg-amber-100 border-2 border-slate-950 rounded-xl p-2 text-xs font-bold text-slate-950">
+              ⭐ Puntaje acumulado de esta campaña: <strong>${totalCampaignPts} PTS</strong> ${isNewRecord ? "(¡NUEVO RÉCORD PERSONAL!)" : `(Récord de la copa: ${saveState.bestCupScores[cup.id]} PTS)`}
+            </div>
             <p class="text-xs text-slate-600">Se sortean nuevamente los 5 cruces de <strong>${cup.name}</strong>.</p>
           `,
           buttons: [
