@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Pura Rosca" />
-  <title>Pura Rosca — Camino a la Gloria (v5.0)</title>
+  <title>Pura Rosca — Camino a la Gloria (v5.1)</title>
   <script>
     // Generación dinámica de apple-touch-icon (iOS) y manifest.json (Android/Chrome PWA)
     (function setupDynamicPWA() {
@@ -492,7 +492,7 @@
       <div class="flex-1 overflow-y-auto comic-scroll px-3 sm:px-5 pb-2">
         <div class="flex items-center justify-between mb-2">
           <span id="team-unlock-counter" class="font-sport font-black text-xs text-slate-800 uppercase">
-            1 / 26 Clubes disponibles
+            1 / 27 Clubes disponibles
           </span>
           <button id="btn-reset-progress" type="button" class="text-[11px] text-red-600 hover:underline font-bold cursor-pointer">
             Reiniciar progreso
@@ -857,7 +857,7 @@
           <p>El duelo online <strong>1 vs 1</strong> ya está en camino.</p>
           <p><strong>Regla de clasificación:</strong> en el modo Multijugador solo vas a poder competir usando los equipos con los que hayas salido campeón de <strong>Los Cinco Grandes</strong>.</p>
           <div class="bg-amber-100 border-2 border-slate-950 rounded-xl p-2.5 text-xs">
-            <span class="font-black block mb-1">Tus equipos habilitados hoy (${champCount}/26):</span>
+            <span class="font-black block mb-1">Tus equipos habilitados hoy (${champCount}/27):</span>
             ${champNames}
           </div>
         `,
@@ -1094,7 +1094,7 @@
   </script>
 
   <!-- ==========================================================================
-       BLOQUE 3: DATOS DE CLUBES/COPAS, 26 ESTADIOS, MAPA Y FÍSICA FIEL AL DEDO
+       BLOQUE 3: DATOS DE CLUBES/COPAS, 27 ESTADIOS, MAPA Y FÍSICA FIEL AL DEDO
        ========================================================================== -->
   <script>
     const CUPS = [
@@ -1105,7 +1105,7 @@
       { id: 5, name: "Los Cinco Grandes", shortName: "Los Cinco Grandes", baseDifficulty: 0.74, finalBoost: 0.14 }
     ];
 
-    const CLUBS = [
+  const CLUBS = [
       // EQUIPO INICIAL (SIEMPRE DESBLOQUEADO Y POR DEFECTO - PANTALÓN AZUL)
       {
         id: "metro",
@@ -1621,6 +1621,28 @@
         stats: { power: 1.12, curve: 1.13, gkReflex: 1.12 }
       }
     ];
+      // PARTIDO FINAL ESPECIAL — SELECCIÓN ARGENTINA (SE DESBLOQUEA SOLO AL GANARLE LA FINAL)
+      {
+        id: "argentina",
+        name: "Selección Argentina",
+        abbr: "ARG",
+        cupId: 6,
+        barrio: "Ezeiza • Todo el País",
+        stadiumName: "Estadio Mâs Monumental • Gala Campeón del Mundo",
+        stadiumStyle: "ARGENTINA_FINAL",
+        primary: "#38bdf8",
+        secondary: "#ffffff",
+        shortsColor: "#0f172a",
+        numberColor: "#facc15",
+        accent: "#facc15",
+        pattern: "stripes",
+        awayKit: { primary: "#1e3a8a", secondary: "#38bdf8", shortsColor: "#1e3a8a", numberColor: "#facc15", pattern: "band" },
+        emblemType: "LETTER",
+        traitTitle: "La Scaloneta • Tres Estrellas",
+        traitDesc: "Jerarquía de campeón mundial, pegada quirúrgica y temple inquebrantable.",
+        stats: { power: 1.18, curve: 1.17, gkReflex: 1.17 }
+      }
+    ];
 
     function getEffectiveClubKit(club, useAwayKit) {
       if (!useAwayKit || !club || !club.awayKit) return club;
@@ -1865,6 +1887,9 @@
         }
 
         const fontSize = club.abbr.length >= 5 ? "16" : (club.abbr.length === 4 ? "19" : "23");
+        const starsArt = club.id === "argentina" ? `
+          <text x="50" y="30" text-anchor="middle" fill="#facc15" stroke="#121212" stroke-width="2" paint-order="stroke" font-size="13" font-weight="900">★ ★ ★</text>
+        ` : "";
         const clipUid = `clip-${club.id}-${Math.random().toString(36).slice(2, 7)}`;
         innerArt = `
           <defs>
@@ -1877,6 +1902,7 @@
           </g>
           <path d="M18 14 H82 V52 C82 72 50 88 50 88 C50 88 18 72 18 52 Z" fill="none" stroke="#121212" stroke-width="5.5" stroke-linejoin="round"/>
           <rect x="23" y="39" width="54" height="22" rx="5" fill="#121212" opacity="0.88"/>
+          ${starsArt}
           <text x="50" y="55" text-anchor="middle" fill="#facc15" font-family="'Chakra Petch', sans-serif" font-weight="900" font-size="${fontSize}">${club.abbr}</text>
         `;
       }
@@ -2361,7 +2387,7 @@
       const isChamp5 = saveState.cup5Champions.includes(selectedClub.id);
 
       document.getElementById("team-unlock-counter").textContent =
-        `${saveState.unlockedClubs.length} / 26 Clubes disponibles`;
+        `${saveState.unlockedClubs.length} / 27 Clubes disponibles`;
 
       const preview = document.getElementById("team-preview-card");
       preview.innerHTML = `
@@ -2393,7 +2419,9 @@
         const isUnlocked = saveState.unlockedClubs.includes(club.id);
         const isSelected = isUnlocked && saveState.selectedClubId === club.id;
         const isChamp = saveState.cup5Champions.includes(club.id);
-        const cupNameShort = club.cupId === 0 ? "Club Inicial" : getCupById(club.cupId).shortName;
+        const cupNameShort = club.cupId === 0
+          ? "Club Inicial"
+          : (club.cupId === 6 ? "Partido Final" : getCupById(club.cupId).shortName);
 
         const item = document.createElement("button");
         item.type = "button";
@@ -2424,9 +2452,21 @@
               🔒
             </div>
             <div class="font-sport font-bold text-xs text-slate-600 mt-1.5 leading-tight line-clamp-1">${club.name}</div>
-            <div class="text-[10px] font-bold text-slate-500 line-clamp-1">Ganá ${cupNameShort}</div>
+            <div class="text-[10px] font-bold text-slate-500 line-clamp-1">${club.cupId === 6 ? "Ganá el Partido Final" : `Ganá ${cupNameShort}`}</div>
           `;
           item.addEventListener("click", () => {
+            if (club.cupId === 6) {
+              window.showModal({
+                title: `${club.name} (${club.abbr})`,
+                badge: "DESAFÍO FINAL",
+                bodyHTML: `
+                  <p>La <strong>Selección Argentina</strong> no se desbloquea ganando la Copa B Nacional ni las copas regulares.</p>
+                  <p>Después de conquistar <strong>Los Cinco Grandes</strong>, se habilita el <strong>Partido Final contra la Selección Argentina</strong>. ¡Ganale ese duelo decisivo para desbloquearla!</p>
+                `,
+                buttons: [{ label: "¡A por la Gloria!" }]
+              });
+              return;
+            }
             window.showModal({
               title: `${club.name} (${club.abbr})`,
               badge: "BLOQUEADO",
@@ -2512,6 +2552,56 @@
         }
         cupsList.appendChild(btn);
       });
+
+      // PARTIDO FINAL ESPECIAL CONTRA LA SELECCIÓN ARGENTINA
+      const finalUnlocked = (saveState.cup5Champions && saveState.cup5Champions.length > 0) || saveState.unlockedClubs.includes("argentina");
+      const argUnlocked = saveState.unlockedClubs.includes("argentina");
+      const finalBtn = document.createElement("button");
+      finalBtn.type = "button";
+      finalBtn.disabled = !finalUnlocked;
+      finalBtn.className = finalUnlocked
+        ? "w-full text-left p-3 rounded-xl border-2 border-slate-950 bg-gradient-to-r from-sky-900 via-slate-900 to-sky-900 hover:brightness-110 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 active:translate-y-0.5 cursor-pointer"
+        : "w-full text-left p-3 rounded-xl border-2 border-slate-800 bg-slate-950/60 opacity-60 cursor-not-allowed flex flex-col sm:flex-row sm:items-center justify-between gap-2";
+
+      finalBtn.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-comic text-xl sm:text-2xl ${finalUnlocked ? "text-sky-300" : "text-slate-400"} tracking-wide leading-tight">
+              ★ PARTIDO FINAL: SELECCIÓN ARGENTINA
+            </span>
+            ${argUnlocked ? `<span class="text-xs bg-emerald-500 text-slate-950 font-black px-1.5 rounded shrink-0">✓</span>` : ""}
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Duelo único de campeón • Ganale para desbloquear a la <strong>Selección Argentina</strong>
+          </p>
+        </div>
+        <span class="self-end sm:self-center shrink-0 font-sport font-black text-xs px-3 py-1.5 rounded-lg border border-slate-950 ${
+          finalUnlocked ? "bg-sky-300 text-slate-950" : "bg-slate-800 text-slate-400"
+        }">
+          ${finalUnlocked ? "JUGAR FINAL ▶" : "🔒 GANÁ LOS 5 GRANDES"}
+        </span>
+      `;
+      if (finalUnlocked) {
+        finalBtn.addEventListener("click", () => startSpecialArgentinaFinal());
+      }
+      cupsList.appendChild(finalBtn);
+    }
+
+    function startSpecialArgentinaFinal() {
+      const clubId = saveState.selectedClubId;
+      saveState.activeCampaign = {
+        cupId: 6,
+        clubId,
+        matchIndex: 0,
+        rivalOrder: ["argentina"],
+        currentCupPoints: 0,
+        currentCupGoals: 0,
+        currentCupSaves: 0,
+        justAdvancedFrom: null,
+        isSpecialFinal: true
+      };
+      persistSave();
+      window.goToScreen("map");
     }
 
     function startOrResumeCup(cupId) {
@@ -2621,18 +2711,26 @@
         currentCupPoints: 0,
         justAdvancedFrom: null
       };
-      const cup = getCupById(camp.cupId);
+      const isSpecialFinal = camp.cupId === 6 || Boolean(camp.isSpecialFinal);
+      const cup = isSpecialFinal
+        ? { id: 6, name: "Partido Final • Selección Argentina", shortName: "Partido Final", baseDifficulty: 0.90, finalBoost: 0 }
+        : getCupById(camp.cupId);
       const playerClub = getClubById(camp.clubId);
-      const rivals = (camp.rivalOrder || getCupRivals(cup.id).map(c => c.id)).map(id => getClubById(id));
+      const rivals = isSpecialFinal
+        ? [getClubById("argentina")]
+        : (camp.rivalOrder || getCupRivals(cup.id).map(c => c.id)).map(id => getClubById(id));
       const matchIndex = Math.min(camp.matchIndex, rivals.length - 1);
       const rivalClub = rivals[matchIndex];
 
-      const stepProgress = matchIndex / 4;
-      let difficulty = cup.baseDifficulty + stepProgress * 0.13;
-      if (matchIndex === 4) {
-        difficulty += cup.finalBoost;
+      let difficulty = 0.90;
+      if (!isSpecialFinal) {
+        const stepProgress = matchIndex / 4;
+        difficulty = cup.baseDifficulty + stepProgress * 0.13;
+        if (matchIndex === 4) {
+          difficulty += cup.finalBoost;
+        }
+        difficulty = Math.min(0.90, difficulty);
       }
-      difficulty = Math.min(0.90, difficulty);
 
       const rules = getMatchRules(cup.id, matchIndex);
       return {
@@ -2652,7 +2750,9 @@
       const { cup, playerClub, matchIndex, rivalClub, difficulty, rules, currentCupPoints } = getCurrentMatchInfo();
 
       document.getElementById("map-cup-badge").textContent = cup.name;
-      document.getElementById("map-stage-title").textContent = STAGE_NAMES[matchIndex];
+      document.getElementById("map-stage-title").textContent = cup.id === 6
+        ? "PARTIDO FINAL • DESAFÍO ALBICELESTE"
+        : STAGE_NAMES[matchIndex];
       document.getElementById("map-cup-score-pill").textContent = `PTS COPA: ${currentCupPoints}`;
 
       let diffLabel = "Accesible";
@@ -2838,6 +2938,21 @@
           { x: 0.31, y: 0.60 },
           { x: 0.54, y: 0.68 },
           { x: 0.70, y: 0.63 }
+        ]
+      },
+      6: {
+        // Mapa 6: Partido Final contra la Selección Argentina (Todo el país)
+        seaTop: "#082f49",
+        seaBot: "#0c4a6e",
+        landFill: "#1e6091",
+        landDetail: "#38bdf8",
+        shape: [
+          [0.36, 0.08], [0.64, 0.10], [0.77, 0.26], [0.73, 0.45],
+          [0.78, 0.60], [0.62, 0.72], [0.50, 0.91], [0.36, 0.91],
+          [0.27, 0.68], [0.21, 0.42], [0.26, 0.20]
+        ],
+        slots: [
+          { x: 0.50, y: 0.48 }
         ]
       },
       5: {
@@ -3180,7 +3295,8 @@
       document.getElementById("hud-player-abbr").textContent = playerClub.abbr;
       document.getElementById("hud-rival-crest").innerHTML = renderCrestSVG(rivalClub, "w-5 h-5 sm:w-7 sm:h-7");
       document.getElementById("hud-rival-abbr").textContent = rivalClub.abbr;
-      document.getElementById("hud-match-stage-pill").textContent = `CRUCE ${matchIndex + 1}/5`;
+      const { cup: currentCupObj } = getCurrentMatchInfo();
+      document.getElementById("hud-match-stage-pill").textContent = currentCupObj.id === 6 ? "FINAL ARG" : `CRUCE ${matchIndex + 1}/5`;
 
       const hintBar = document.getElementById("game-hint-bar");
       if (cup.id === 1) {
@@ -3467,9 +3583,9 @@
     }
 
     function updateMatchHUD() {
-      const { matchIndex } = getCurrentMatchInfo();
+      const { cup: hudCup, matchIndex } = getCurrentMatchInfo();
       const stagePill = document.getElementById("hud-match-stage-pill");
-      if (stagePill) stagePill.textContent = `CRUCE ${matchIndex + 1}/5`;
+      if (stagePill) stagePill.textContent = hudCup.id === 6 ? "FINAL ARG" : `CRUCE ${matchIndex + 1}/5`;
 
       const pGoals = matchState.playerResults.filter(Boolean).length;
       const rGoals = matchState.rivalResults.filter(Boolean).length;
@@ -4181,7 +4297,7 @@
     }
 
     // --------------------------------------------------------------------------
-    // RENDERIZADO DE LOS 26 ESTADIOS CON IDENTIDAD PROPIA Y PÚBLICO PROGRESIVO
+    // RENDERIZADO DE LOS 27 ESTADIOS CON IDENTIDAD PROPIA Y PÚBLICO PROGRESIVO
     // --------------------------------------------------------------------------
     function drawLocalCrowd(w, horizonY, club, matchIndex) {
       gameCtx.save();
@@ -4284,6 +4400,16 @@
           gameCtx.lineTo(w * 0.92, horizonY * r);
           gameCtx.stroke();
         });
+      } else if (style === "ARGENTINA_FINAL") {
+        // Estadio engalanado celeste y blanco con estrellas doradas para la Final contra la Selección
+        gameCtx.fillStyle = "#0284c7";
+        gameCtx.fillRect(w * 0.06, horizonY * 0.16, w * 0.88, horizonY * 0.84);
+        gameCtx.fillStyle = "#ffffff";
+        gameCtx.fillRect(w * 0.06, horizonY * 0.42, w * 0.88, horizonY * 0.24);
+        gameCtx.fillStyle = "#facc15";
+        gameCtx.font = "900 18px 'Chakra Petch', sans-serif";
+        gameCtx.textAlign = "center";
+        gameCtx.fillText("★ ★ ★  CAMPEONES DEL MUNDO  ★ ★ ★", w * 0.5, horizonY * 0.34);
       } else if (style === "MONUMENTAL") {
         // Anillo olímpico imponente blanco con banda roja
         gameCtx.fillStyle = "#e2e8f0";
@@ -5306,6 +5432,31 @@
         const isNewRecord = totalCampaignPts > prevBest;
         saveState.bestCupScores[cup.id] = Math.max(prevBest, totalCampaignPts);
 
+        if (cup.id === 6) {
+          saveState.activeCampaign = null;
+          persistSave();
+          window.showModal({
+            title: "¡DERROTA EN LA GRAN FINAL!",
+            badge: `${pGoals} - ${rGoals}`,
+            bodyHTML: `
+              <p>La <strong>Selección Argentina</strong> se impuso en los penales (${pGoals}-${rGoals}).</p>
+              <p class="text-xs text-slate-700">Todavía no pudiste desbloquearla. ¡Volvé a desafiarla en el Partido Final para quedarte con la gloria!</p>
+            `,
+            buttons: [
+              {
+                label: "Volver a Copas",
+                className: "bg-slate-300 hover:bg-slate-400 text-slate-950 font-sport font-black text-xs px-4 py-2 rounded-xl border-2 border-slate-950 cursor-pointer",
+                onClick: () => window.goToScreen("cupSelect")
+              },
+              {
+                label: "Revancha Final ↻",
+                onClick: () => startSpecialArgentinaFinal()
+              }
+            ]
+          });
+          return;
+        }
+
         if (saveState.activeCampaign) {
           saveState.activeCampaign.matchIndex = 0;
           saveState.activeCampaign.currentCupPoints = 0;
@@ -5343,6 +5494,38 @@
 
       const prevCupPts = (saveState.activeCampaign && saveState.activeCampaign.currentCupPoints) || 0;
       const newCupPts = prevCupPts + earnedPts;
+
+      if (cup.id === 6) {
+        const alreadyUnlockedArg = saveState.unlockedClubs.includes("argentina");
+        if (!alreadyUnlockedArg) {
+          saveState.unlockedClubs.push("argentina");
+        }
+        saveState.activeCampaign = null;
+        persistSave();
+
+        window.showModal({
+          title: "¡LE GANASTE A LA SELECCIÓN!",
+          badge: "★★★ CAMPEÓN SUPREMO",
+          bodyHTML: `
+            <p>¡Hazaña histórica con <strong>${playerClub.name}</strong>! Venciste a la <strong>Selección Argentina</strong> en el Partido Final (${pGoals}-${rGoals}).</p>
+            <div class="bg-sky-100 border-2 border-slate-950 rounded-xl p-2.5 text-xs font-bold text-slate-950">
+              🇦🇷 <strong>¡SELECCIÓN ARGENTINA DESBLOQUEADA!</strong> Ya podés elegirla en la pantalla de Selección de Equipo.
+            </div>
+          `,
+          buttons: [
+            {
+              label: "Compartir 📲",
+              className: "bg-sky-400 hover:bg-sky-300 text-slate-950 font-sport font-black text-xs px-3 py-2 rounded-xl border-2 border-slate-950 cursor-pointer",
+              onClick: () => shareVictory("el Partido Final contra la Selección Argentina", playerClub.name, earnedPts)
+            },
+            {
+              label: "Elegir Equipo ▶",
+              onClick: () => window.goToScreen("teamSelect")
+            }
+          ]
+        });
+        return;
+      }
 
       if (matchIndex < 4) {
         saveState.activeCampaign.currentCupPoints = newCupPts;
@@ -5388,9 +5571,11 @@
           nextCupMsg = `<p class="font-bold text-emerald-700">🏆 ¡Se desbloqueó ${getCupById(cup.id + 1).name}!</p>`;
         }
 
-        if (cup.id === 5 && !saveState.cup5Champions.includes(playerClub.id)) {
-          saveState.cup5Champions.push(playerClub.id);
-          nextCupMsg = `<p class="font-bold text-amber-800">★ ¡${playerClub.name} quedó clasificado para el próximo modo Multijugador!</p>`;
+        if (cup.id === 5) {
+          if (!saveState.cup5Champions.includes(playerClub.id)) {
+            saveState.cup5Champions.push(playerClub.id);
+          }
+          nextCupMsg = `<p class="font-bold text-sky-800">🇦🇷 ¡Se habilitó el <strong>Partido Final contra la Selección Argentina</strong>! Ganale para desbloquearla.</p>`;
         }
 
         saveState.activeCampaign = null;
@@ -5592,8 +5777,8 @@
         badge: "GUÍA",
         bodyHTML: `
           <p>Arrancás tu historia con <strong>La Metro</strong> (Colegio Mariano Acosta).</p>
-          <p>Cada una de las <strong>5 Copas</strong> tiene 5 equipos argentinos. Cuando salís campeón de una copa, se desbloquean automáticamente sus 5 clubes para que puedas elegirlos en el <strong>Paso 1</strong> y jugar con sus colores y escudo.</p>
-          <p>Además, si ganás <strong>Los Cinco Grandes</strong> con un club, ese equipo queda habilitado para el futuro modo <strong>Multijugador</strong>.</p>
+          <p>Cada una de las <strong>5 Copas</strong> tiene 5 clubes argentinos. Cuando salís campeón de una copa, se desbloquean automáticamente sus 5 clubes para que puedas elegirlos en el <strong>Paso 1</strong>.</p>
+          <p>La <strong>Selección Argentina</strong> no se desbloquea en la Copa B Nacional ni en las copas regulares: solo se desbloquea al vencerla en el <strong>Partido Final</strong> que se habilita tras conquistar <strong>Los Cinco Grandes</strong>.</p>
         `,
         buttons: [{ label: "¡Clarísimo!" }]
       });
