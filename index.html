@@ -1723,13 +1723,29 @@
         merged.unlockedClubs = ["metro", ...(Array.isArray(merged.unlockedClubs) ? merged.unlockedClubs : [])];
       }
 
-      if (!merged.selectedClubId || !merged.unlockedClubs.includes(merged.selectedClubId)) {
-        merged.selectedClubId = "metro";
+      if (!Array.isArray(merged.cup5Champions)) {
+        merged.cup5Champions = [];
       }
 
       merged.hypeTutorialSeen = Boolean(merged.hypeTutorialSeen);
-      merged.unlockedArgentinaBonus = Boolean(merged.unlockedArgentinaBonus);
-      merged.unlockedArgentinaTeam = Boolean(merged.unlockedArgentinaTeam);
+      merged.unlockedArgentinaBonus = Boolean(
+        merged.unlockedArgentinaBonus ||
+        merged.unlockedArgentinaTeam ||
+        merged.cup5Champions.length > 0 ||
+        (Array.isArray(merged.unlockedClubs) && merged.unlockedClubs.includes("argentina_nt"))
+      );
+      merged.unlockedArgentinaTeam = Boolean(
+        merged.unlockedArgentinaTeam ||
+        (Array.isArray(merged.unlockedClubs) && merged.unlockedClubs.includes("argentina_nt"))
+      );
+
+      if (merged.unlockedArgentinaTeam && !merged.unlockedClubs.includes("argentina_nt")) {
+        merged.unlockedClubs.push("argentina_nt");
+      }
+
+      if (!merged.selectedClubId || !merged.unlockedClubs.includes(merged.selectedClubId)) {
+        merged.selectedClubId = "metro";
+      }
 
       return merged;
     }
@@ -1795,33 +1811,68 @@
         try {
           const cloudData = await window.CloudSync.loadUserProgress(user.uid);
           if (cloudData) {
-            const freshFromCloud = sanitizeSaveData({
-              selectedClubId: cloudData.selectedClubId || "metro",
-              unlockedClubs: cloudData.unlockedClubs || ["metro"],
-              unlockedCups: cloudData.unlockedCups || [1],
-              cup5Champions: cloudData.cup5Champions || [],
-              bestCupScores: cloudData.bestCupScores || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-              clubPoints: cloudData.clubPoints || { metro: 0 },
-              hypeTutorialSeen: Boolean(cloudData.hypeTutorialSeen),
-              activeCampaign: cloudData.activeCampaign || null
+            const localSanitized = sanitizeSaveData(saveState);
+            const cloudSanitized = sanitizeSaveData(cloudData);
+
+            const mergedUnlockedClubs = Array.from(new Set([
+              ...localSanitized.unlockedClubs,
+              ...cloudSanitized.unlockedClubs
+            ]));
+            const mergedUnlockedCups = Array.from(new Set([
+              ...localSanitized.unlockedCups,
+              ...cloudSanitized.unlockedCups
+            ]));
+            const mergedChampions = Array.from(new Set([
+              ...localSanitized.cup5Champions,
+              ...cloudSanitized.cup5Champions
+            ]));
+            const mergedBestScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+            [1, 2, 3, 4, 5].forEach(cId => {
+              mergedBestScores[cId] = Math.max(
+                Number(localSanitized.bestCupScores[cId]) || 0,
+                Number(cloudSanitized.bestCupScores[cId]) || 0
+              );
             });
-            saveState = freshFromCloud;
+            const mergedClubPoints = { ...cloudSanitized.clubPoints };
+            Object.keys(localSanitized.clubPoints || {}).forEach(cid => {
+              mergedClubPoints[cid] = Math.max(
+                Number(cloudSanitized.clubPoints[cid]) || 0,
+                Number(localSanitized.clubPoints[cid]) || 0
+              );
+            });
+
+            saveState = sanitizeSaveData({
+              ...cloudSanitized,
+              selectedClubId: cloudSanitized.selectedClubId || localSanitized.selectedClubId || "metro",
+              unlockedClubs: mergedUnlockedClubs,
+              unlockedCups: mergedUnlockedCups,
+              cup5Champions: mergedChampions,
+              unlockedArgentinaBonus: Boolean(
+                localSanitized.unlockedArgentinaBonus ||
+                cloudSanitized.unlockedArgentinaBonus ||
+                mergedChampions.length > 0
+              ),
+              unlockedArgentinaTeam: Boolean(
+                localSanitized.unlockedArgentinaTeam ||
+                cloudSanitized.unlockedArgentinaTeam ||
+                mergedUnlockedClubs.includes("argentina_nt")
+              ),
+              bestCupScores: mergedBestScores,
+              clubPoints: mergedClubPoints,
+              hypeTutorialSeen: Boolean(localSanitized.hypeTutorialSeen || cloudSanitized.hypeTutorialSeen),
+              activeCampaign: cloudSanitized.activeCampaign || localSanitized.activeCampaign || null
+            });
+
             try {
               localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
             } catch (e) {}
-            updateAuthUI();
+            await persistSave();
           } else {
-            saveState = sanitizeSaveData(null);
             await persistSave();
           }
         } catch (e) {}
-      } else if (!user) {
-        saveState = sanitizeSaveData(null);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
-        } catch (e) {}
-        updateAuthUI();
       }
+
       updateAuthUI();
       if (window.CURRENT_SCREEN === "ranking") renderRankingScreen();
       if (window.CURRENT_SCREEN === "teamSelect") renderTeamSelectScreen();
@@ -2476,7 +2527,11 @@
             <div class="text-[10px] font-bold text-slate-600 line-clamp-1">${cupNameShort}</div>
           `;
           item.addEventListener("click", () => {
-            if (!saveState.unlockedClubs.includes(club.id)) return;
+            if (isArgentinaTeam && !saveState.unlockedArgentinaTeam) return;
+            if (!isArgentinaTeam && !saveState.unlockedClubs.includes(club.id)) return;
+            if (!saveState.unlockedClubs.includes(club.id)) {
+              saveState.unlockedClubs.push(club.id);
+            }
             saveState.selectedClubId = club.id;
             persistSave();
             renderTeamSelectScreen();
@@ -5543,9 +5598,16 @@
       if (isArgentinaExtra) {
         saveState.bestCupScores[5] = Math.max(Number(saveState.bestCupScores[5]) || 0, earnedPts);
         let unlockedArgNow = false;
-        if (playerWon && !saveState.unlockedArgentinaTeam) {
+        if (playerWon) {
+          if (!saveState.unlockedArgentinaTeam) {
+            unlockedArgNow = true;
+          }
+          saveState.unlockedArgentinaBonus = true;
           saveState.unlockedArgentinaTeam = true;
-          unlockedArgNow = true;
+          if (!saveState.unlockedClubs.includes("argentina_nt")) {
+            saveState.unlockedClubs.push("argentina_nt");
+          }
+          saveState.selectedClubId = "argentina_nt";
         }
         saveState.activeCampaign = null;
         persistSave();
